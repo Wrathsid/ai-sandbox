@@ -1,0 +1,113 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: ai-sandbox-job-PLACEHOLDER
+  namespace: ai-sandbox
+  labels:
+    app: ai-sandbox
+    job-type: sandbox
+spec:
+  # Job execution constraints
+  activeDeadlineSeconds: 300  # Max 5 minutes
+  backoffLimit: 0  # No retries
+  ttlSecondsAfterFinished: 3600  # Cleanup after 1 hour
+  
+  template:
+    metadata:
+      labels:
+        app: ai-sandbox
+        job-type: sandbox
+    spec:
+      restartPolicy: Never
+      
+      # Security Context - Pod Level
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      
+      # Service Account (limited permissions)
+      serviceAccountName: default
+      automountServiceAccountToken: false
+      
+      containers:
+      - name: job-runner
+        image: python:3.11-slim  # Or custom sandbox image
+        
+        # Security Context - Container Level
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: false  # Set to true if possible
+          runAsNonRoot: true
+          runAsUser: 1000
+          capabilities:
+            drop:
+            - ALL
+        
+        # Resource Limits
+        resources:
+          limits:
+            cpu: "500m"
+            memory: "256Mi"
+            ephemeral-storage: "1Gi"
+          requests:
+            cpu: "250m"
+            memory: "128Mi"
+            ephemeral-storage: "500Mi"
+        
+        # Command - Replace with actual script
+        command:
+        - /bin/bash
+        - -c
+        - |
+          echo "Job execution started"
+          # SCRIPT_PLACEHOLDER - This will be replaced by actual script
+          echo "Job execution completed"
+        
+        # Environment Variables
+        env:
+        - name: JOB_ID
+          value: "PLACEHOLDER"
+        - name: SUPABASE_URL
+          valueFrom:
+            secretKeyRef:
+              name: supabase-credentials
+              key: url
+              optional: true
+        - name: SUPABASE_ANON_KEY
+          valueFrom:
+            secretKeyRef:
+              name: supabase-credentials
+              key: anon-key
+              optional: true
+        
+        # Volume Mounts (for temporary storage)
+        volumeMounts:
+        - name: tmp
+          mountPath: /tmp
+        - name: workdir
+          mountPath: /workspace
+      
+      # Volumes
+      volumes:
+      - name: tmp
+        emptyDir:
+          sizeLimit: 100Mi
+      - name: workdir
+        emptyDir:
+          sizeLimit: 500Mi
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: supabase-credentials
+  namespace: ai-sandbox
+type: Opaque
+stringData:
+  url: "https://gypuodctimmludpilfrn.supabase.co"
+  anon-key: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd5cHVvZGN0aW1tbHVkcGlsZnJuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjAwODM5NTgsImV4cCI6MjA3NTY1OTk1OH0.hNJjorZqfUIlds9JceELoDeowspcUtEch8q4YS_r_xY"
+  service-role-key: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd5cHVvZGN0aW1tbHVkcGlsZnJuIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc2MDA4Mzk1OCwiZXhwIjoyMDc1NjU5OTU4fQ.0uILCqybyWpjxT_nhn9CiiyTIyYaGBYIusP-UlG7Ays"
+

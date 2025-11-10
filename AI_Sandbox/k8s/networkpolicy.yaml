@@ -1,0 +1,55 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: job-runner-network-policy
+  namespace: ai-sandbox
+spec:
+  podSelector:
+    matchLabels:
+      app: ai-sandbox
+  policyTypes:
+  - Ingress
+  - Egress
+  
+  # Allow ingress from within namespace only
+  ingress:
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          name: ai-sandbox
+  
+  # Restrict egress
+  egress:
+  # Allow DNS
+  - to:
+    - namespaceSelector:
+        matchLabels:
+          name: kube-system
+    ports:
+    - protocol: UDP
+      port: 53
+  
+  # Allow connections to Supabase (adjust as needed)
+  - to:
+    - podSelector: {}
+    ports:
+    - protocol: TCP
+      port: 443
+    - protocol: TCP
+      port: 5432
+  
+  # Block all other egress by default
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: deny-all-ingress
+  namespace: ai-sandbox
+spec:
+  podSelector:
+    matchLabels:
+      job-type: sandbox
+  policyTypes:
+  - Ingress
+  ingress: []  # Deny all ingress
+
