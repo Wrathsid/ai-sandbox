@@ -1,8 +1,16 @@
 # Attack Scenarios Guide - AI Sandbox
 
+> **Context for ChatGPT:** This document provides comprehensive attack scenarios and exploitation techniques for the AI Sandbox project. It covers S3 enumeration, IAM privilege escalation, container escape, API attacks, and multi-stage attack chains. Use this as a reference for security testing and research.
+
 ## 🎯 Attack Path Overview
 
 After enumerating S3 buckets, here are the next attack vectors you can explore:
+
+**Target Infrastructure:**
+- **AWS Account:** 674171865029
+- **Region:** ap-southeast-1 (Singapore)
+- **EKS Cluster:** dev-ai-sandbox-cluster
+- **S3 Buckets:** dev-ai-sandbox-*-674171865029-ap-southeast-1
 
 ---
 

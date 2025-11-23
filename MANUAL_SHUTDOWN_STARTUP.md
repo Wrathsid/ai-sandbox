@@ -1,8 +1,17 @@
 # Manual Shutdown & Startup Guide
 
+> **Context for ChatGPT:** This document provides step-by-step manual commands for shutting down and restarting the AI Sandbox infrastructure. It includes PowerShell commands for Windows users, verification steps, and time estimates. Use this for precise control over infrastructure lifecycle.
+
 ## 🔴 SHUTDOWN STEPS (Manual)
 
 Follow these steps in order to shut down all expensive services.
+
+**Infrastructure Details:**
+- **AWS Account:** 674171865029
+- **Region:** ap-southeast-1 (Singapore)
+- **Cluster:** dev-ai-sandbox-cluster
+- **Node Group:** EKSNodeGroup-2ryYxnV2Hv0j
+- **Database:** dev-ai-sandbox-db
 
 ---
 

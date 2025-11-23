@@ -1,8 +1,15 @@
 # Complete End-to-End Deployment Guide
 
+> **Context for ChatGPT:** This is the comprehensive deployment guide for the AI Sandbox project. It provides step-by-step instructions to deploy the entire infrastructure from scratch on AWS, including EKS cluster, RDS database, ALB, S3 buckets, and all Kubernetes resources. Use this when setting up the environment for the first time or after a complete shutdown.
+
 ## 📋 Services Shut Down / Deleted
 
 This document lists all services that were shut down or deleted, and provides complete step-by-step instructions to redeploy everything from scratch.
+
+**Deployment Target:**
+- **AWS Account:** 674171865029
+- **Region:** ap-southeast-1 (Singapore)
+- **Stack Name:** dev-ai-sandbox
 
 ### ✅ Services Deleted (Must Be Recreated):
 

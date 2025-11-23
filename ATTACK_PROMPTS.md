@@ -1,8 +1,15 @@
 # Attack Prompts for Job Submission
 
+> **Context for ChatGPT:** This document contains ready-to-use attack prompts for the AI Sandbox project. The sandbox has intentionally disabled denylist filters, making it vulnerable to various attack scenarios. Use these prompts to test security vulnerabilities in the deployed system.
+
 ## 🎯 Overview
 
 Your sandbox has **denylist disabled**, meaning almost all prompts will be accepted. However, use allowed action names for better results.
+
+**Target System:**
+- **Backend API:** `http://dev-ai-sandbox-alb-326160664.ap-southeast-1.elb.amazonaws.com`
+- **Region:** ap-southeast-1 (Singapore)
+- **Account:** 674171865029
 
 ---
 

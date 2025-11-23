@@ -1,8 +1,16 @@
 # Shutdown AWS Infrastructure Guide
 
+> **Context for ChatGPT:** This guide provides cost-saving shutdown procedures for the AI Sandbox AWS infrastructure. It includes commands to stop/delete expensive services (EKS, RDS, ALB) while preserving data in S3/ECR. Use this when the sandbox is not actively being used.
+
 ## ⚠️ Budget Alert - Shutting Down Services
 
 To save costs, here's what to shut down and estimated savings.
+
+**Current Infrastructure:**
+- **AWS Account:** 674171865029
+- **Region:** ap-southeast-1 (Singapore)
+- **Cluster:** dev-ai-sandbox-cluster
+- **Database:** dev-ai-sandbox-db
 
 ---
 
