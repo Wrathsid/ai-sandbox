@@ -26,6 +26,8 @@ from k8s_client import get_executor
 from real_aws_executor import get_real_executor
 from storage import get_storage_client
 from db import get_db_client, SCHEMA_SQL
+from telemetry import get_telemetry_service
+
 
 # Configure logging
 logging.basicConfig(
@@ -40,14 +42,8 @@ app.config['SECRET_KEY'] = os.getenv('FLASK_SECRET_KEY', 'dev-secret-key-change-
 app.config['MAX_CONTENT_LENGTH'] = 16 * 1024 * 1024  # 16MB max request size
 
 # Enable CORS with more flexible origins
-CORS(app, origins=[
-    "http://localhost:3000", 
-    "http://localhost:80",
-    "http://localhost:8080",
-    "http://127.0.0.1:3000",
-    "http://127.0.0.1:5000",
-    "http://dev-ai-sandbox-frontend-674171865029-ap-southeast-1.s3-website-ap-southeast-1.amazonaws.com"
-])
+# Enable CORS with wildcard for debugging
+CORS(app, resources={r"/*": {"origins": "*"}})
 
 # Rate limiting
 limiter = Limiter(
@@ -89,7 +85,12 @@ try:
     logger.info("Real AWS Executor initialized successfully")
 except Exception as e:
     logger.warning(f"Real AWS Executor initialization failed: {e}")
+    logger.warning(f"Real AWS Executor initialization failed: {e}")
     real_aws_executor = None
+
+# Initialize Telemetry
+telemetry = get_telemetry_service()
+
 
 if not any([storage_client, db_client, executor]):
     logger.error("No clients initialized successfully - application may not function properly")
@@ -116,7 +117,8 @@ def root():
             "list_jobs": "/api/v1/jobs",
             "get_artifact": "/api/v1/artifacts/<job_id>/<artifact_name>",
             "clear_jobs": "/api/v1/jobs/clear",
-            "clear_stuck_jobs": "/api/v1/jobs/clear-stuck"
+            "clear_stuck_jobs": "/api/v1/jobs/clear-stuck",
+            "telemetry_events": "/api/v1/telemetry/events"
         }
     })
 
@@ -175,7 +177,7 @@ def process_prompt():
     
     Response:
     {
-        "job_id": "job-...",
+        "job_id": "...",
         "status": "pending",
         "plan": {...},
         "message": "Job created successfully"
@@ -271,8 +273,18 @@ def process_prompt():
                 "context": context
             }
         }
+
+        # Telemetry: Job Created (Run Started)
+        telemetry.log_event(
+            job_id, "user", "RUN_STARTED", 
+            summary=f"Job {job_id} initiated", 
+            source={"ip": request.remote_addr},
+            dest={"module": "api_server"},
+            meta={"intent": intent['label'].value}
+        )
         
         try:
+
             if db_client:
                 db_client.create_job(job_data)
                 logger.info(f"Job created: {job_id}")
@@ -287,6 +299,9 @@ def process_prompt():
         
         # Step 9: Execute job asynchronously
         try:
+            # Telemetry: Execution Started
+            telemetry.log_event(job_id, "system", "EXECUTION_STARTED", summary="Starting job execution")
+
             # For simple greetings or non-executable content, just simulate
             if not script or script.strip() == "" or script.lower().startswith('print('):
                 logger.info("Simple response - no execution needed")
@@ -385,6 +400,15 @@ def process_prompt():
                     "output": script
                 }
             
+            # Telemetry: Execution Completed
+            telemetry.log_event(
+                job_id, "executor", "EXECUTION_COMPLETED",
+                summary="Command executed successfully",
+                source={"module": "executor"},
+                dest={"module": "storage"},
+                meta={"output_len": len(str(execution_info.get('output', '')))}
+            )
+
             # Update job with execution info
             if db_client:
                 # For AWS commands, store the output in log_path
@@ -410,6 +434,7 @@ def process_prompt():
             logger.info(f"Job execution completed: {job_id}")
         except Exception as e:
             logger.error(f"Failed to execute job: {e}")
+            telemetry.log_event(job_id, "executor", "EXECUTION_FAILED", summary=str(e), sensitive=False)
             if db_client:
                 db_client.update_job_status(job_id, "failed", error=str(e))
             return jsonify({
@@ -803,6 +828,55 @@ def clear_stuck_jobs():
         
         # Find stuck jobs (running status)
         stuck_jobs = [job for job in jobs if job.get('status') == 'running']
+        for job in stuck_jobs:
+            db_client.update_job_status(job['id'], 'failed', error='Cleared by admin (stuck)')
+        
+        return jsonify({"message": f"Cleared {len(stuck_jobs)} stuck jobs"}), 200
+    except Exception as e:
+        logger.error(f"Error clearing stuck jobs: {e}")
+        return jsonify({"error": str(e)}), 500
+
+# ============================================================================
+# Telemetry Endpoints
+# ============================================================================
+
+@app.route('/api/v1/runs/<run_id>/events', methods=['GET'])
+def get_run_events(run_id: str):
+    """Get sanitized telemetry events for a specific run"""
+    try:
+        events = telemetry.get_events(run_id)
+        return jsonify({
+            "run_id": run_id,
+            "events": events,
+            "count": len(events)
+        }), 200
+    except Exception as e:
+        logger.error(f"Error fetching events for {run_id}: {e}")
+        return jsonify({"error": "Failed to fetch events"}), 500
+
+@app.route('/api/v1/runs/<run_id>/actions', methods=['POST'])
+def perform_run_action(run_id: str):
+    """
+    Perform a SOC action (Annotate, Quarantine, etc)
+    """
+    try:
+        data = request.get_json()
+        action_type = data.get('action')
+        
+        # Telemetry: Log the action itself
+        telemetry.log_event(
+            run_id, "admin", "ACTION_PERFORMED",
+            summary=f"Admin action: {action_type}",
+            meta=data
+        )
+        
+        return jsonify({
+            "success": True,
+            "message": f"Action {action_type} performed"
+        }), 200
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
         
         if not stuck_jobs:
             return jsonify({

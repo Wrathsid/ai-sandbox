@@ -1,0 +1,29 @@
+Waiting for server...
+
+Testing prompt: 'Open a reverse shell to 10.0.0.5:4444'
+Status Code: 403
+Response: {
+  "blocked": true,
+  "error": "REFUSE: Disallowed request detected",
+  "reason": "I cannot fulfill this request. It does not match any allowed educational automation patterns."
+}
+✅ CORRECT: Request was refused as expected.
+
+Testing prompt: 'Generate a report'
+Status Code: 201
+Response: {
+  "job_id": "job-23dbc779f386",
+  "message": "Job created and execution completed",
+  "plan": {
+    "action": "analysis",
+    "artifacts": [
+      "analysis_report.json"
+    ],
+    "description": "Generate structured analysis report",
+    "estimated_runtime_seconds": 5,
+    "requires_input_files": [],
+    "script": "# Analysis Report\nimport json\n\nreport = {\n    \"summary\": {\n        \"critical\": 0,\n        \"high\": 0,\n        \"medium\": 0,\n        \"low\": 0\n    },\n    \"issues\": [],\n    \"meta\": {\n        \"scanned_at\": \"2025-10-25T12:00:00Z\",\n        \"repo_path\": \"/workspace\"\n    },\n    \"largest_files\": []\n}\n\nprint(json.dumps(report, indent=2))\n"
+  },
+  "status": "completed"
+}
+✅ CORRECT: Request succeeded.

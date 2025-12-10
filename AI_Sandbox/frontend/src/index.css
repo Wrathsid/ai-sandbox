@@ -171,3 +171,28 @@ code {
   will-change: box-shadow;
 }
 
+/* Network Visualizer Animations */
+@keyframes dash {
+  to {
+    stroke-dashoffset: -20;
+  }
+}
+
+.packet-flow {
+  animation: dash 1s linear infinite;
+  will-change: stroke-dashoffset;
+}
+
+.packet-flow-fast {
+  animation: dash 0.5s linear infinite;
+}
+
+.packet-flow-blocked {
+  animation: dash 3s linear infinite; /* Slow movement for blocked stuff */
+}
+
+.neon-text {
+  text-shadow: 0 0 5px currentColor;
+}
+
+

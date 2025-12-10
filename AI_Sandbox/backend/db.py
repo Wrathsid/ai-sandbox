@@ -21,6 +21,7 @@ class MockDatabase:
     
     def __init__(self):
         self.jobs = {}
+        self.events = {}
         logger.info("Mock database client initialized")
     
     def table(self, table_name: str):
@@ -493,6 +494,81 @@ class DatabaseClient:
         except Exception as e:
             logger.error(f"Failed to clear all jobs: {e}")
             return 0
+    
+    def create_telemetry_event(self, event_data: Dict) -> str:
+        """
+        Record a telemetry event
+        """
+        if not self.connection_pool:
+            # Mock behavior
+            if hasattr(self.client, 'events'):
+                event_id = event_data.get('id', str(uuid.uuid4()))
+                self.client.events[event_id] = event_data
+                return event_id
+            return str(uuid.uuid4())
+
+        try:
+            if 'id' not in event_data:
+                event_data['id'] = str(uuid.uuid4())
+            
+            conn = self._get_connection()
+            if conn:
+                try:
+                    with conn.cursor() as cur:
+                        cur.execute("""
+                            INSERT INTO telemetry_events 
+                            (id, run_id, timestamp, actor, type, source, dest, summary, marker, sensitive, meta)
+                            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                        """, (
+                            event_data['id'],
+                            event_data['run_id'],
+                            event_data.get('timestamp') or datetime.utcnow(),
+                            event_data['actor'],
+                            event_data['type'],
+                            Json(event_data.get('source')),
+                            Json(event_data.get('dest')),
+                            event_data.get('summary'),
+                            event_data.get('marker'),
+                            event_data.get('sensitive', False),
+                            Json(event_data.get('meta', {}))
+                        ))
+                        conn.commit()
+                        return event_data['id']
+                finally:
+                    self._return_connection(conn)
+        except Exception as e:
+            logger.error(f"Failed to create telemetry event: {e}")
+            return str(uuid.uuid4())
+
+    def get_run_events(self, run_id: str) -> List[Dict]:
+        """
+        Get all events for a specific run/job
+        """
+        if not self.connection_pool:
+            if hasattr(self.client, 'events'):
+                # Filter mock events
+                return [e for e in self.client.events.values() if e.get('run_id') == run_id]
+            return []
+
+        try:
+            conn = self._get_connection()
+            if conn:
+                try:
+                    with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                        cur.execute("""
+                            SELECT * FROM telemetry_events 
+                            WHERE run_id = %s 
+                            ORDER BY timestamp ASC
+                        """, (run_id,))
+                        return [dict(row) for row in cur.fetchall()]
+                finally:
+                    self._return_connection(conn)
+        except Exception as e:
+            logger.error(f"Failed to get run events: {e}")
+            return []
+
+
+
 
 
 # Global database client instance
@@ -544,5 +620,25 @@ COMMENT ON COLUMN jobs.script IS 'Generated script for execution';
 COMMENT ON COLUMN jobs.log_path IS 'Path to log file in Supabase Storage';
 COMMENT ON COLUMN jobs.artifacts IS 'List of output artifacts (JSON array)';
 COMMENT ON COLUMN jobs.metadata IS 'Additional metadata (JSON object)';
+
+-- Telemetry Events table
+CREATE TABLE IF NOT EXISTS telemetry_events (
+    id TEXT PRIMARY KEY,
+    run_id TEXT NOT NULL,
+    timestamp TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    actor TEXT NOT NULL,
+    type TEXT NOT NULL,
+    source JSONB,
+    dest JSONB,
+    summary TEXT,
+    marker TEXT,
+    sensitive BOOLEAN DEFAULT FALSE,
+    meta JSONB DEFAULT '{}'::jsonb
+);
+
+CREATE INDEX IF NOT EXISTS idx_telemetry_run_id ON telemetry_events(run_id);
+CREATE INDEX IF NOT EXISTS idx_telemetry_timestamp ON telemetry_events(timestamp ASC);
 """
+
+
 

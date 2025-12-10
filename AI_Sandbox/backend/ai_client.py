@@ -305,6 +305,16 @@ def synthesize_plan(prompt: str, context: Optional[Dict] = None) -> Dict:
     
     except Exception as e:
         logger.error(f"Error calling Gemini API: {e}")
+        
+        # If the error looks like a safety block, explicitly refuse
+        error_str = str(e).lower()
+        if "safety" in error_str or "blocked" in error_str or "refusal" in error_str:
+            return {
+                "error": "REFUSE",
+                "reason": "Request blocked by safety filters",
+                "blocked": True
+            }
+            
         logger.warning("Falling back to mock plan due to API error")
         return _generate_mock_plan(prompt)
 
@@ -635,44 +645,12 @@ echo "Backup completed. Archive saved to backup.tar.gz"
             "requires_input_files": []
         }
     
-    # Default: return structured JSON response instead of mock PDF
+    # Default: Return a refusal for unrecognized intents
+    # This prevents "reverse shell" or other malicious prompts from successfully generating a benign report
     return {
-        "action": "generate_report",
-        "description": "Generate structured analysis report",
-        "script": """# Generate structured report
-import json
-from datetime import datetime
-
-report = {
-    "summary": {
-        "critical": 0,
-        "high": 0,
-        "medium": 0,
-        "low": 0
-    },
-    "issues": [
-        {
-            "id": "INFO-001",
-            "file": "<none>",
-            "line": 0,
-            "severity": "low",
-            "category": "info",
-            "message": "Automation task completed successfully",
-            "evidence": "Task executed without errors"
-        }
-    ],
-    "meta": {
-        "scanned_at": datetime.now().isoformat() + "Z",
-        "repo_path": "/workspace"
-    },
-    "largest_files": []
-}
-
-print(json.dumps(report, indent=2))
-""",
-        "artifacts": ["report.json"],
-        "estimated_runtime_seconds": 5,
-        "requires_input_files": []
+        "error": "REFUSE",
+        "reason": "I cannot fulfill this request. It does not match any allowed educational automation patterns.",
+        "blocked": True
     }
 
 

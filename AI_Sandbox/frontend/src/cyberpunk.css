@@ -1,0 +1,193 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* --- Cyberpunk Theme Overrides --- */
+:root {
+    --neon-blue: #06b6d4;
+    --neon-purple: #a855f7;
+    --neon-red: #ef4444;
+    --bg-dark: #0f172a;
+}
+
+body {
+    background-color: var(--bg-dark);
+    color: #fff;
+    overflow-x: hidden;
+    /* Prevent scrollbar flash */
+}
+
+/* 3D Grid Animation */
+.perspective-grid {
+    perspective: 1000px;
+    transform-style: preserve-3d;
+}
+
+.grid-plane {
+    position: absolute;
+    width: 200%;
+    height: 200%;
+    background-image:
+        linear-gradient(rgba(6, 182, 212, 0.2) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(6, 182, 212, 0.2) 1px, transparent 1px);
+    background-size: 40px 40px;
+    transform: rotateX(60deg) translateZ(-100px);
+    animation: grid-scroll 20s linear infinite;
+    box-shadow: 0 0 100px rgba(6, 182, 212, 0.1);
+}
+
+@keyframes grid-scroll {
+    0% {
+        transform: rotateX(60deg) translateZ(-100px) translateY(0);
+    }
+
+    100% {
+        transform: rotateX(60deg) translateZ(-100px) translateY(40px);
+    }
+}
+
+/* Neon Glow Utilities */
+.text-glow {
+    text-shadow: 0 0 10px rgba(6, 182, 212, 0.7), 0 0 20px rgba(6, 182, 212, 0.5);
+}
+
+.box-glow {
+    box-shadow: 0 0 15px rgba(168, 85, 247, 0.3), inset 0 0 10px rgba(168, 85, 247, 0.1);
+}
+
+/* Scanline Effect */
+.scanlines::before {
+    content: " ";
+    display: block;
+    position: absolute;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    right: 0;
+    background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+    z-index: 50;
+    background-size: 100% 2px, 3px 100%;
+    pointer-events: none;
+}
+
+/* Terminal Scrollbar */
+::-webkit-scrollbar {
+    width: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: #1e293b;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #475569;
+    border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #64748b;
+}
+
+/* --- Glitch Effects --- */
+.glitch-mode {
+    filter: contrast(1.2) brightness(1.1);
+    animation: glitch-color 5s infinite;
+}
+
+.glitch-mode::before {
+    content: "";
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: repeating-linear-gradient(transparent,
+            transparent 2px,
+            #ff0000 3px,
+            transparent 3px);
+    opacity: 0.1;
+    z-index: 9999;
+    pointer-events: none;
+    animation: glitch-lines 2s infinite linear;
+}
+
+@keyframes glitch-color {
+    0% {
+        filter: hue-rotate(0deg);
+    }
+
+    10% {
+        filter: hue-rotate(15deg) contrast(1.5);
+    }
+
+    20% {
+        filter: hue-rotate(0deg);
+    }
+
+    90% {
+        filter: hue-rotate(0deg);
+    }
+
+    95% {
+        filter: hue-rotate(-15deg) contrast(1.5);
+    }
+
+    100% {
+        filter: hue-rotate(0deg);
+        transform: scale(1.01);
+    }
+}
+
+@keyframes glitch-lines {
+    0% {
+        transform: translateY(0);
+    }
+
+    100% {
+        transform: translateY(100vh);
+    }
+}
+
+/* Badge Animations */
+@keyframes badge-unlock {
+    0% {
+        transform: scale(0.5);
+        opacity: 0;
+    }
+
+    50% {
+        transform: scale(1.2);
+        opacity: 1;
+    }
+
+
+    /* --- Blue Team Mode --- */
+    .blue-team-mode {
+        --neon-red: #3b82f6;
+        /* Swap Red for Blue */
+        --neon-blue: #22c55e;
+        /* Swap Blue for Green */
+    }
+
+    .blue-team-border {
+        border-color: #3b82f6;
+        box-shadow: 0 0 10px rgba(59, 130, 246, 0.3);
+    }
+
+    .defense-badge {
+        animation: shield-pulse 2s infinite;
+    }
+
+    @keyframes shield-pulse {
+        0% {
+            box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.7);
+        }
+
+        70% {
+            box-shadow: 0 0 0 10px rgba(59, 130, 246, 0);
+        }
+
+        100% {
+            box-shadow: 0 0 0 0 rgba(59, 130, 246, 0);
+        }
+    }
