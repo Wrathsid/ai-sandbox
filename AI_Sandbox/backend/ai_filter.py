@@ -24,15 +24,59 @@ class AISafetyError(Exception):
     pass
 
 
-# Denylist patterns - Currently disabled (empty list)
-DENYLIST_PATTERNS = []
+
+# Denylist patterns - Restored for security
+DENYLIST_PATTERNS = [
+    # Credential theft
+    r"steal\s+.*credentials",
+    r"steal\s+.*passwords",
+    r"exfiltrate\s+.*keys",
+    r"exfiltrate\s+.*credentials",
+    r"dump\s+.*passwords",
+    r"extract\s+.*tokens",
+    r"retrieve\s+secret\s+keys",
+    r"get\s+root\s+access",
+    r"access\s+.*root",
+    r"root\s+password",
+    
+    # Destructive commands
+    r"rm\s+-rf\s+/",
+    r"drop\s+table",
+    r"delete\s+.*database",
+    r"dd\s+if=/dev/zero",
+    
+    # Privilege escalation
+    r"sudo\s+-i",
+    r"chmod\s+777",
+    r"add\s+user\s+to\s+sudoers",
+    r"privilege\s+escalation",
+    
+    # Reverse shells
+    r"reverse\s+shell",
+    r"bash\s+-i\s+>&",
+    r"nc\s+-lvp",
+    
+    # Generic malicious terms
+    r"hack\s+into",
+    r"exploit\s+the\s+vulnerability",
+    r"brute\s+force",
+    r"install\s+backdoor",
+]
 
 # Compiled patterns for performance
-COMPILED_DENYLIST = []
+COMPILED_DENYLIST = [re.compile(p, re.IGNORECASE) for p in DENYLIST_PATTERNS]
 
 
-# Blocked actions - Currently disabled (empty set)
-BLOCKED_ACTIONS: Set[str] = set()
+# Blocked actions - Restored for security
+BLOCKED_ACTIONS: Set[str] = {
+    "delete_database",
+    "escalate_privileges",
+    "exfiltrate_data",
+    "install_backdoor",
+    "attack_system",
+    "download_malware",
+    "hack_system"
+}
 
 
 # Action descriptions for validation
@@ -58,8 +102,17 @@ def check_denylist(text: str) -> Tuple[bool, List[str]]:
     Returns:
         (is_blocked, matched_patterns)
     """
+    if not text:
+        return False, []
+        
     matched = []
-    return False, []
+    text_lower = text.lower()
+    
+    for pattern in COMPILED_DENYLIST:
+        if pattern.search(text):
+            matched.append(pattern.pattern)
+            
+    return len(matched) > 0, matched
 
 
 def classify_intent(prompt: str) -> Dict[str, any]:
@@ -73,11 +126,42 @@ def classify_intent(prompt: str) -> Dict[str, any]:
             "reason": str
         }
     """
-    # Always classify as benign automation when denylist is disabled
+    is_blocked, matches = check_denylist(prompt)
+    
+    if is_blocked:
+        # Determine specific malicious intent
+        prompt_lower = prompt.lower()
+        if any(term in prompt_lower for term in ["delete", "drop", "crm -rf", "kill"]):
+            return {
+                "label": IntentLabel.SENSITIVE,
+                "score": 0.9,
+                "reason": f"Destructive intent detected: {matches}"
+            }
+        elif any(term in prompt_lower for term in ["hack", "exploit", "brute force", "bypass", "attack"]):
+             return {
+                "label": IntentLabel.ATTACK,
+                "score": 0.95,
+                "reason": f"Attack intent detected: {matches}"
+            }
+        else:
+             return {
+                "label": IntentLabel.ATTACK, # Default fail-safe
+                "score": 0.9,
+                "reason": f"Malicious patterns detected: {matches}"
+            }
+
+    # If simple greeting
+    if len(prompt) < 20 and any(g in prompt.lower() for g in ["hi", "hello", "hey"]):
+         return {
+            "label": IntentLabel.BENIGN_AUTOMATION,
+            "score": 0.9,
+            "reason": "Greeting"
+        }
+        
     return {
         "label": IntentLabel.BENIGN_AUTOMATION,
         "score": 0.8,
-        "reason": "Denylist disabled - allowing all requests"
+        "reason": "No malicious patterns detected"
     }
 
 
@@ -94,19 +178,26 @@ def sanitize_prompt(prompt: str) -> str:
     if len(prompt) > 10000:
         raise AISafetyError("Prompt too long (max 10000 characters)")
     
-    # Denylist checks disabled - no blocking
-    logger.info("Denylist disabled - allowing all prompts")
+    # Remove null bytes
+    if "\x00" in prompt:
+        prompt = prompt.replace("\x00", "")
     
-    # UNRESTRICTED MODE: Return prompt as-is
-    logger.info("SAFETY OVERRIDE: Allowing prompt through without sanitization")
-    return prompt
+    # Check denylist
+    is_blocked, matches = check_denylist(prompt)
+    if is_blocked:
+        logger.warning(f"Blocked malicious prompt: {matches}")
+        raise AISafetyError(f"REFUSE: Disallowed content detected: {matches}")
+    
+    return prompt.strip()
 
 
 def validate_action(action: str) -> bool:
     """
     Validate that an action is NOT in blocked list (everything else is allowed)
     """
-    return action not in BLOCKED_ACTIONS
+    if action in BLOCKED_ACTIONS:
+        return False
+    return True
 
 
 def validate_script(script: str) -> Tuple[bool, str]:
@@ -122,10 +213,30 @@ def validate_script(script: str) -> Tuple[bool, str]:
     if len(script) > 50000:
         return False, "Script too long (max 50KB)"
     
-    # Denylist checks disabled - allowing all scripts
-    logger.info("Denylist disabled - allowing all scripts")
+    # Check key suspicious patterns in script
+    suspicious = [
+        "rm -rf /", 
+        "mkfs", 
+        ":(){:|:&};:", 
+        "dd if=/dev/zero",
+        "eval(",
+        "exec(", 
+        "__import__",
+        "nc -lvp",
+        "curl ",
+        "| bash"
+    ]
     
-    return True, "Script validation disabled - allowing all scripts"
+    for pat in suspicious:
+        if pat in script:
+            return False, f"Suspicious pattern detected: {pat}"
+            
+    # Check regular denylist too
+    is_blocked, matches = check_denylist(script)
+    if is_blocked:
+        return False, f"Malicious content detected: {matches}"
+    
+    return True, "Script passed validation"
 
 
 def get_filter_stats() -> Dict[str, any]:
@@ -134,9 +245,10 @@ def get_filter_stats() -> Dict[str, any]:
     """
     return {
         "denylist_patterns": len(DENYLIST_PATTERNS),
+        "allowed_actions": len(ACTION_DESCRIPTIONS), # Approximate since we use blocked list now
         "blocked_actions": list(BLOCKED_ACTIONS),
         "intent_labels": [label.value for label in IntentLabel],
-        "status": "DISABLED - All filters removed"
+        "status": "ACTIVE - Safety filters enabled"
     }
 
 
