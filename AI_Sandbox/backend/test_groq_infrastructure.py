@@ -28,11 +28,12 @@ client = OpenAI(api_key=api_key, base_url=base_url)
 prompt = """
 You are an AI guide for the AI Sandbox platform.
 
-User question: "Explain the overall infrastructure and security architecture of this platform"
+User question: "Explain the overall infrastructure and security "
+"architecture of this platform"
 
 Please provide a detailed, educational response about:
 - The AWS services used
-- The security layers implemented  
+- The security layers implemented
 - The three console system (Home, Red Team, Blue Team)
 - How everything works together
 
@@ -46,21 +47,23 @@ try:
     response = client.chat.completions.create(
         model=model,
         messages=[
-            {"role": "system", "content": "You are a helpful AI assistant expert in cloud security and infrastructure."},
+            {"role": "system", "content": "You are a helpful AI assistant "
+                                          "expert in cloud security and "
+                                          "infrastructure."},
             {"role": "user", "content": prompt}
         ],
         temperature=0.3,
         max_tokens=1000
     )
-    
+
     answer = response.choices[0].message.content
-    
+
     print("\n✅ GROQ RESPONSE:")
     print("=" * 60)
     print(answer)
     print("=" * 60)
-    print("\n✅ Success! Groq is providing intelligent infrastructure guidance!")
-    
+    print("\n✅ Success! Groq is providing intelligent infrastructure guidance")
+
 except Exception as e:
     print(f"\n❌ Error: {e}")
     sys.exit(1)

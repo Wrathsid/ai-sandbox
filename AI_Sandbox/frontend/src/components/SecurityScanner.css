@@ -1,9 +1,9 @@
-/* Modern Security Scanner - Clean Professional Theme */
+/* Modern Security Scanner - Blue Gradient Theme */
 .security-scanner {
   min-height: 100vh;
-  background: linear-gradient(135deg, #0a1929 0%, #1a2332 100%);
+  background: linear-gradient(135deg, #021024 0%, #052659 50%, #021024 100%);
   padding: 2rem;
-  color: #e3e8ef;
+  color: #C1E8FF;
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 }
 
@@ -23,7 +23,7 @@
 }
 
 .scanner-header p {
-  color: #8b95a5;
+  color: #7DA0CA;
   font-size: 1.05rem;
   font-weight: 400;
 }
@@ -38,10 +38,10 @@
 
 .mode-toggle {
   display: flex;
-  background: rgba(255, 255, 255, 0.05);
+  background: rgba(5, 38, 89, 0.6);
   border-radius: 12px;
   padding: 0.5rem;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(125, 160, 202, 0.3);
 }
 
 .mode-option {
@@ -66,20 +66,20 @@
 }
 
 .mode-option.active {
-  background: linear-gradient(135deg, #5b67ea 0%, #7a5df6 100%);
-  color: #ffffff;
-  box-shadow: 0 4px 12px rgba(91, 103, 234, 0.4);
+  background: linear-gradient(135deg, #5483B3 0%, #7DA0CA 100%);
+  color: #021024;
+  box-shadow: 0 4px 12px rgba(84, 131, 179, 0.4);
 }
 
 /* Main Scanner Config Card */
 .scanner-config {
   max-width: 950px;
   margin: 0 auto;
-  background: rgba(14, 24, 39, 0.8);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(5, 38, 89, 0.7);
+  border: 1px solid rgba(125, 160, 202, 0.25);
   border-radius: 16px;
   padding: 2.5rem;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 20px 60px rgba(2, 16, 36, 0.5);
   backdrop-filter: blur(10px);
 }
 
@@ -92,7 +92,7 @@
   display: block;
   margin-bottom: 0.75rem;
   font-weight: 600;
-  color: #e3e8ef;
+  color: #C1E8FF;
   font-size: 0.95rem;
   letter-spacing: 0.3px;
 }
@@ -101,10 +101,10 @@
 .url-input {
   width: 100%;
   padding: 1rem 1.25rem;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: rgba(2, 16, 36, 0.6);
+  border: 1px solid rgba(125, 160, 202, 0.3);
   border-radius: 10px;
-  color: #ffffff;
+  color: #C1E8FF;
   font-size: 1rem;
   transition: all 0.3s ease;
 }
@@ -115,9 +115,9 @@
 
 .url-input:focus {
   outline: none;
-  border-color: #5b67ea;
-  background: rgba(255, 255, 255, 0.08);
-  box-shadow: 0 0 0 3px rgba(91, 103, 234, 0.15);
+  border-color: #5483B3;
+  background: rgba(5, 38, 89, 0.8);
+  box-shadow: 0 0 0 3px rgba(84, 131, 179, 0.2);
 }
 
 /* Select Dropdowns */
@@ -125,15 +125,15 @@
 .intensity-select {
   width: 100%;
   padding: 0.9rem 1.25rem;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: rgba(2, 16, 36, 0.6);
+  border: 1px solid rgba(125, 160, 202, 0.3);
   border-radius: 10px;
-  color: #ffffff;
+  color: #C1E8FF;
   font-size: 1rem;
   cursor: pointer;
   transition: all 0.3s ease;
   appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg width='12' height='8' viewBox='0 0 12 8' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1.5L6 6.5L11 1.5' stroke='%238b95a5' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg width='12' height='8' viewBox='0 0 12 8' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1.5L6 6.5L11 1.5' stroke='%237DA0CA' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 1rem center;
   padding-right: 3rem;
@@ -142,15 +142,15 @@
 .mode-select:focus,
 .intensity-select:focus {
   outline: none;
-  border-color: #5b67ea;
-  background-color: rgba(255, 255, 255, 0.08);
-  box-shadow: 0 0 0 3px rgba(91, 103, 234, 0.15);
+  border-color: #5483B3;
+  background-color: rgba(5, 38, 89, 0.8);
+  box-shadow: 0 0 0 3px rgba(84, 131, 179, 0.2);
 }
 
 .mode-select option,
 .intensity-select option {
-  background: #1a2332;
-  color: #ffffff;
+  background: #052659;
+  color: #C1E8FF;
   padding: 1rem;
 }
 
@@ -190,8 +190,8 @@
 }
 
 .checkbox-group input[type="checkbox"]:checked {
-  background: linear-gradient(135deg, #5b67ea 0%, #7a5df6 100%);
-  border-color: #5b67ea;
+  background: linear-gradient(135deg, #5483B3 0%, #7DA0CA 100%);
+  border-color: #5483B3;
 }
 
 .checkbox-group input[type="checkbox"]:checked::after {
@@ -207,7 +207,7 @@
 
 .checkbox-group label {
   margin: 0;
-  color: #e3e8ef;
+  color: #C1E8FF;
   font-size: 0.95rem;
   font-weight: 500;
   cursor: pointer;
@@ -216,7 +216,7 @@
 .form-group small {
   display: block;
   margin-top: 0.5rem;
-  color: #8b95a5;
+  color: #7DA0CA;
   font-size: 0.875rem;
   line-height: 1.5;
 }
@@ -225,15 +225,15 @@
 .btn-scan {
   width: 100%;
   padding: 1.25rem 2rem;
-  background: linear-gradient(135deg, #5b67ea 0%, #7a5df6 100%);
-  color: #ffffff;
+  background: linear-gradient(135deg, #5483B3 0%, #7DA0CA 100%);
+  color: #021024;
   border: none;
   border-radius: 12px;
   font-size: 1.1rem;
   font-weight: 700;
   cursor: pointer;
   transition: all 0.3s ease;
-  box-shadow: 0 8px 20px rgba(91, 103, 234, 0.35);
+  box-shadow: 0 8px 20px rgba(84, 131, 179, 0.35);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -243,7 +243,7 @@
 
 .btn-scan:hover:not(:disabled) {
   transform: translateY(-2px);
-  box-shadow: 0 12px 28px rgba(91, 103, 234, 0.5);
+  box-shadow: 0 12px 28px rgba(84, 131, 179, 0.5);
 }
 
 .btn-scan:disabled {
@@ -262,8 +262,8 @@
 }
 
 .feature-card {
-  background: rgba(14, 24, 39, 0.6);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(5, 38, 89, 0.5);
+  border: 1px solid rgba(125, 160, 202, 0.2);
   border-radius: 12px;
   padding: 1.75rem;
   text-align: center;
@@ -271,9 +271,9 @@
 }
 
 .feature-card:hover {
-  border-color: rgba(91, 103, 234, 0.5);
+  border-color: rgba(84, 131, 179, 0.6);
   transform: translateY(-4px);
-  box-shadow: 0 8px 20px rgba(91, 103, 234, 0.2);
+  box-shadow: 0 8px 20px rgba(84, 131, 179, 0.2);
 }
 
 .feature-icon {
@@ -291,7 +291,7 @@
 
 .feature-card p {
   font-size: 0.9rem;
-  color: #8b95a5;
+  color: #7DA0CA;
   line-height: 1.5;
   margin: 0;
 }
@@ -316,16 +316,16 @@
   margin: 2rem auto;
   text-align: center;
   padding: 3rem 2rem;
-  background: rgba(14, 24, 39, 0.8);
+  background: rgba(5, 38, 89, 0.7);
   border-radius: 16px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(125, 160, 202, 0.25);
 }
 
 .spinner {
   width: 64px;
   height: 64px;
-  border: 5px solid rgba(91, 103, 234, 0.2);
-  border-top-color: #5b67ea;
+  border: 5px solid rgba(84, 131, 179, 0.2);
+  border-top-color: #5483B3;
   border-radius: 50%;
   margin: 0 auto 1.5rem;
   animation: spin 1s linear infinite;
@@ -345,7 +345,7 @@
 }
 
 .scan-progress small {
-  color: #8b95a5;
+  color: #7DA0CA;
   font-size: 0.95rem;
 }
 
@@ -383,7 +383,7 @@
 }
 
 .stat-card {
-  background: rgba(14, 24, 39, 0.8);
+  background: rgba(5, 38, 89, 0.7);
   border-radius: 12px;
   padding: 1.5rem;
   text-align: center;
@@ -443,7 +443,7 @@
 }
 
 .stat-label {
-  color: #8b95a5;
+  color: #7DA0CA;
   font-size: 1rem;
   font-weight: 600;
   text-transform: uppercase;
@@ -462,8 +462,8 @@
 }
 
 .finding-card-enhanced {
-  background: rgba(14, 24, 39, 0.8);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(5, 38, 89, 0.7);
+  border: 1px solid rgba(125, 160, 202, 0.2);
   border-radius: 12px;
   padding: 2rem;
   margin-bottom: 2rem;
@@ -471,9 +471,9 @@
 }
 
 .finding-card-enhanced:hover {
-  border-color: rgba(91, 103, 234, 0.5);
+  border-color: rgba(84, 131, 179, 0.5);
   transform: translateY(-2px);
-  box-shadow: 0 8px 20px rgba(91, 103, 234, 0.2);
+  box-shadow: 0 8px 20px rgba(84, 131, 179, 0.2);
 }
 
 .finding-header {
@@ -671,6 +671,7 @@
     opacity: 0;
     transform: translateY(20px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);

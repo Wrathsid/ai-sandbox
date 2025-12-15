@@ -20,22 +20,22 @@ def test_deserialization(
 ) -> List[ScanResult]:
     """
     Test for insecure deserialization vulnerabilities
-    
+
     Tests:
     - Python pickle exploitation indicators
     - JSON deserialization issues
     - XML External Entity (XXE) vulnerabilities
     """
     findings = []
-    
+
     logger.info("Testing for insecure deserialization")
-    
+
     try:
         # Test 1: Python Pickle Detection
         # Check for pickle indicators in cookies or responses
         try:
             response = session.get(target_url, timeout=10, verify=False)
-            
+
             # Check cookies for pickle patterns
             for cookie in session.cookies:
                 cookie_value = cookie.value
@@ -44,33 +44,45 @@ def test_deserialization(
                     if len(cookie_value) > 20:
                         decoded = base64.b64decode(cookie_value)
                         # Pickle magic bytes: \x80\x03 or \x80\x04
-                        if decoded.startswith(b'\x80\x03') or decoded.startswith(b'\x80\x04'):
-                            findings.append(ScanResult(
-                                vuln_type='Insecure Deserialization',
-                                severity='CRITICAL',
-                                title='Insecure Python Pickle Deserialization Detected',
-                                description='The application uses Python pickle for serialization, which is inherently unsafe and can lead to remote code execution.',
-                                affected_url=target_url,
-                                proof_of_concept=f'Cookie: {cookie.name}\nPickle magic bytes detected in serialized data',
-                                remediation='''1. NEVER use pickle for untrusted data
-2. Replace pickle with JSON or safer serialization formats
-3. If pickle is required, use cryptographic signing (e.g., itsdangerous)
-4. Implement input validation and integrity checks
-5. Run deserialization in sandboxed environment''',
-                                cvss_score=9.8,
-                                cwe_id='CWE-502'
-                            ))
-                except:
+                        if decoded.startswith(
+                                b'\x80\x03') or decoded.startswith(b'\x80\x04'):
+                            findings.append(
+                                ScanResult(
+                                    vuln_type='Insecure Deserialization',
+                                    severity='CRITICAL',
+                                    title='Insecure Python Pickle Deserialization Detected',
+                                    description=(
+                                        'The application uses Python pickle '
+                                        'for serialization, which is '
+                                        'inherently unsafe and can lead to '
+                                        'remote code execution.'
+                                    ),
+                                    affected_url=target_url,
+                                    proof_of_concept=(
+                                        f'Cookie: {cookie.name}\nPickle magic '
+                                        f'bytes detected in serialized data'
+                                    ),
+                                    remediation=(
+                                        '1. NEVER use pickle for untrusted '
+                                        'data\n'
+                                        '2. Replace pickle with JSON\n'
+                                        '3. Use cryptographic signing\n'
+                                        '4. Implement input validation\n'
+                                        '5. Sandboxed environment'
+                                    ),
+                                    cvss_score=9.8,
+                                    cwe_id='CWE-502'))
+                except BaseException:
                     pass
-        except:
+        except BaseException:
             pass
-        
+
         # Test 2: XXE (XML External Entity) Vulnerability
         if intensity in ['active', 'aggressive']:
             xxe_payload = '''<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE foo [<!ENTITY xxe SYSTEM "file:///etc/passwd">]>
 <data>&xxe;</data>'''
-            
+
             # Test XXE on forms that might accept XML
             for form in forms[:2]:
                 try:
@@ -78,29 +90,43 @@ def test_deserialization(
                     for input_field in form.get('inputs', []):
                         if input_field.get('type') in ['text', 'textarea']:
                             form_data = {input_field['name']: xxe_payload}
-                            response = session.post(form['url'], data=form_data, timeout=5, verify=False)
-                            
+                            response = session.post(
+                                form['url'], data=form_data, timeout=5, verify=False)
+
                             # Check for XXE indicators
-                            if 'root:' in response.text or '/bin/bash' in response.text:
-                                findings.append(ScanResult(
-                                    vuln_type='Insecure Deserialization',
-                                    severity='HIGH',
-                                    title='XML External Entity (XXE) Injection',
-                                    description='The application is vulnerable to XXE attacks, which can expose sensitive files.',
-                                    affected_url=form['url'],
-                                    proof_of_concept=f'Form field: {input_field["name"]}\nXXE payload processed, file contents exposed',
-                                    remediation='''1. Disable XML external entity processing
-2. Use less complex data formats like JSON
-3. Patch XML processors to latest versions
-4. Use whitelist input validation
-5. Implement proper input sanitization''',
-                                    cvss_score=7.5,
-                                    cwe_id='CWE-611'
-                                ))
+                            if ('root:' in response.text or
+                                    '/bin/bash' in response.text):
+                                findings.append(
+                                    ScanResult(
+                                        vuln_type='Insecure Deserialization',
+                                        severity='HIGH',
+                                        title='XML External Entity (XXE) Injection',
+                                        description=(
+                                            'The application is vulnerable to '
+                                            'XXE attacks, which can expose '
+                                            'sensitive files.'
+                                        ),
+                                        affected_url=form['url'],
+                                        proof_of_concept=(
+                                            f'Form field: '
+                                            f'{input_field["name"]}\nXXE '
+                                            f'payload processed, file contents '
+                                            f'exposed'
+                                        ),
+                                        remediation=(
+                                            '1. Disable XML external entity '
+                                            'processing\n'
+                                            '2. Use simple data formats\n'
+                                            '3. Patch XML processors\n'
+                                            '4. Whitelist input validation\n'
+                                            '5. Input sanitization'
+                                        ),
+                                        cvss_score=7.5,
+                                        cwe_id='CWE-611'))
                                 break
-                except:
+                except BaseException:
                     continue
-        
+
         # Test 3: JSON Deserialization Issues
         # Look for common patterns that might indicate unsafe deserialization
         try:
@@ -109,7 +135,7 @@ def test_deserialization(
                 '{"__proto__": {"isAdmin": true}}',  # Prototype pollution
                 '{"constructor": {"prototype": {"isAdmin": true}}}',
             ]
-            
+
             for payload in test_payloads[:1 if intensity == 'passive' else 2]:
                 try:
                     response = session.post(
@@ -119,31 +145,44 @@ def test_deserialization(
                         timeout=5,
                         verify=False
                     )
-                    
+
                     # Look for indicators of unsafe processing
-                    if 'isAdmin' in response.text and response.status_code not in [400, 422]:
-                        findings.append(ScanResult(
-                            vuln_type='Insecure Deserialization',
-                            severity='MEDIUM',
-                            title='Potential JSON Deserialization Issue',
-                            description='The application may be vulnerable to prototype pollution or unsafe JSON deserialization.',
-                            affected_url=target_url,
-                            proof_of_concept=f'Payload: {payload}\nApplication processed malicious JSON properties',
-                            remediation='''1. Validate and sanitize all JSON input
-2. Use schema validation for JSON data
-3. Avoid eval() or similar dynamic execution
-4. Implement proper input filtering
-5. Use safe JSON parsing libraries''',
-                            cvss_score=6.5,
-                            cwe_id='CWE-915'
-                        ))
+                    if ('isAdmin' in response.text and
+                            response.status_code not in [400, 422]):
+                        findings.append(
+                            ScanResult(
+                                vuln_type='Insecure Deserialization',
+                                severity='MEDIUM',
+                                title='Potential JSON Deserialization Issue',
+                                description=(
+                                    'The application may be vulnerable to '
+                                    'prototype pollution or unsafe JSON '
+                                    'deserialization.'
+                                ),
+                                affected_url=target_url,
+                                proof_of_concept=(
+                                    f'Payload: {payload}\nApplication '
+                                    f'processed malicious JSON properties'
+                                ),
+                                remediation=(
+                                    '1. Validate and sanitize all JSON '
+                                    'input\n'
+                                    '2. Use schema validation for JSON '
+                                    'data\n'
+                                    '3. Avoid eval() or dynamic '
+                                    'execution\n'
+                                    '4. Implement proper input filtering\n'
+                                    '5. Use safe JSON parsing libraries'
+                                ),
+                                cvss_score=6.5,
+                                cwe_id='CWE-915'))
                         break
-                except:
+                except BaseException:
                     continue
-        except:
+        except BaseException:
             pass
-    
+
     except Exception as e:
         logger.error(f"Deserialization testing failed: {e}")
-    
+
     return findings

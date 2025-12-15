@@ -1,0 +1,4 @@
+[1mbackend/attack_modules\auth_bypass.py[m[36m:[m153[36m:[m33[36m:[m [1m[31mF841[m local variable 'verified' is assigned to but never used
+                                verified = jwt.decode(
+                                ^
+[1mbackend/attack_modules\aws_resource_enum.py[m[36m:[m279[36m:[m40[36m:[m [1m[31mF541[m f-string is missing placeholders

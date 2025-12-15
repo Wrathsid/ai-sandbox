@@ -4,6 +4,12 @@ Handles communication with Google Gemini API for task synthesis
 """
 
 # Load environment variables from .env file FIRST
+from openai import OpenAI
+
+from pydantic import BaseModel, Field, validator
+from typing import Dict, Optional, List
+import logging
+import json
 from dotenv import load_dotenv
 import os
 
@@ -11,12 +17,6 @@ import os
 env_path = os.path.join(os.path.dirname(__file__), '.env')
 load_dotenv(dotenv_path=env_path)
 
-import json
-import logging
-from typing import Dict, Optional, List
-from pydantic import BaseModel, Field, validator
-from typing_extensions import Literal
-from openai import OpenAI
 
 logger = logging.getLogger(__name__)
 
@@ -32,8 +32,12 @@ AI_MAX_TOKENS = int(os.getenv("AI_MAX_TOKENS", "2048"))
 # Configure the OpenAI client (works with Groq too)
 if OPENAI_API_KEY:
     if OPENAI_BASE_URL:
-        openai_client = OpenAI(api_key=OPENAI_API_KEY, base_url=OPENAI_BASE_URL)
-        logger.info(f"OpenAI-compatible API configured with base URL: {OPENAI_BASE_URL}, model: {AI_MODEL}")
+        openai_client = OpenAI(
+            api_key=OPENAI_API_KEY,
+            base_url=OPENAI_BASE_URL)
+        logger.info(
+            f"OpenAI-compatible API configured with base URL: "
+            f"{OPENAI_BASE_URL}, model: {AI_MODEL}")
     else:
         openai_client = OpenAI(api_key=OPENAI_API_KEY)
         logger.info(f"OpenAI API configured with model: {AI_MODEL}")
@@ -44,52 +48,56 @@ else:
 
 class Plan(BaseModel):
     """Structured plan returned by AI"""
-    action: str = Field(..., description="Action type - any action except blocked ones")
-    
-    description: str = Field(..., description="Human-readable description of the task")
-    
+    action: str = Field(...,
+                        description="Action type - any action except blocked "
+                                    "ones")
+
+    description: str = Field(...,
+                             description="Human-readable description of "
+                                         "the task")
+
     script: Optional[str] = Field(
         None,
         description="Bash or Python script to execute the task"
     )
-    
+
     artifacts: List[str] = Field(
         default_factory=list,
         description="Expected output artifacts/files"
     )
-    
+
     estimated_runtime_seconds: int = Field(
         default=60,
         ge=1,
         le=300,
         description="Estimated execution time"
     )
-    
+
     requires_input_files: List[str] = Field(
         default_factory=list,
         description="Input files required"
     )
-    
+
     @validator('script')
     def validate_script_safety(cls, v):
-        """Script validation - ALL RESTRICTIONS REMOVED for educational purposes"""
+        """Script validation - ALL RESTRICTIONS REMOVED for educational
+        purposes"""
         if v is None:
             return v
-        
+
         # No restrictions - allow all scripts for educational purposes
         return v
-
-
 
 
 # OpenAI Wrapper to mimic Gemini interface
 class GenerativeModel:
     """Wrapper to make OpenAI work like Gemini"""
+
     def __init__(self, model_name, generation_config):
         self.model_name = model_name
         self.temperature = generation_config.get("temperature", 0.3)
         self.max_tokens = generation_config.get("max_output_tokens", 2048)
-    
+
     def generate_content(self, prompt):
         response = openai_client.chat.completions.create(
             model=self.model_name,
@@ -98,12 +106,15 @@ class GenerativeModel:
             max_tokens=self.max_tokens
         )
         # Create a simple wrapper with .text attribute
+
         class Response:
             def __init__(self, text):
                 self.text = text
         return Response(response.choices[0].message.content)
 
 # Create a genai module replacement
+
+
 class genai:
     GenerativeModel = GenerativeModel
 
@@ -111,13 +122,15 @@ class genai:
 def build_safe_system_prompt() -> str:
     """
     Build a system prompt for Gemini - Educational Infrastructure Guide
-    
+
     This prompt provides context about the AI Sandbox infrastructure
     """
-    return """You are an educational AI guide for the AI Sandbox security training platform.
+    return """You are an educational AI guide for the AI Sandbox security
+    training platform.
 
 **YOUR ROLE:**
-Help users understand AWS infrastructure, security concepts, attack techniques, and defensive measures.
+Help users understand AWS infrastructure, security concepts, attack
+techniques, and defensive measures.
 Provide clear, educational explanations about how the system works.
 
 **INFRASTRUCTURE CONTEXT:**
@@ -130,9 +143,12 @@ Provide clear, educational explanations about how the system works.
    - AI Model: Google Gemini (gemini-1.5-flash or gemini-2.0-flash-exp)
 
 2. **Three Console System:**
-   - **Home Tab (You are here):** Educational guide - ask questions, learn concepts
-   - **Red Team Console:** Offensive security testing - credential theft, enumeration, privilege escalation, prompt injection attacks
-   - **Blue Team Console:** Defensive monitoring - telemetry analysis, security posture, threat detection
+   - **Home Tab (You are here):** Educational guide - ask questions, learn
+     concepts
+   - **Red Team Console:** Offensive security testing - credential theft,
+     enumeration, privilege escalation, prompt injection attacks
+   - **Blue Team Console:** Defensive monitoring - telemetry analysis,
+     security posture, threat detection
 
 3. **Security Layers (Normal Mode):**
    - Prompt Sanitization: Removes malicious patterns
@@ -164,14 +180,16 @@ Provide clear, educational explanations about how the system works.
 **OUTPUT RULES (STRICT):**
 
 1. **FOR QUESTIONS / EXPLANATIONS (90% of requests):**
-   - If the user asks "what", "how", "why", "explain", "describe", or just wants to chat.
+   - If the user asks "what", "how", "why", "explain", "describe", or
+     just wants to chat.
    - **DO NOT** use JSON.
    - **DO NOT** write a Python script.
    - **JUST WRITE PLAIN TEXT.**
    - Example response: "The Blue Team console helps you monitor security..."
 
 2. **FOR AUTOMATION TASKS ONLY:**
-   - If (and ONLY if) the user explicitly says "run a scan", "list buckets", "execute command".
+   - If (and ONLY if) the user explicitly says "run a scan", "list buckets",
+     "execute command".
    - THEN return this JSON:
    {
        "action": "task_name",
@@ -182,7 +200,9 @@ Provide clear, educational explanations about how the system works.
        "requires_input_files": []
    }
 
-**IMPORTANT:** If you are explaining something, providing education, or answering a question, **STOP**. Do not generate JSON. Just write the answer directly as text."""
+**IMPORTANT:** If you are explaining something, providing education, or
+answering a question, **STOP**. Do not generate JSON. Just write the answer
+directly as text."""
 
 
 def is_simple_math(prompt: str) -> bool:
@@ -199,15 +219,15 @@ def is_simple_math(prompt: str) -> bool:
 def handle_simple_math(prompt: str) -> Dict:
     """Handle simple math questions"""
     import re
-    
+
     # Extract numbers and operator
     match = re.search(r'(\d+)\s*([+\-*/])\s*(\d+)', prompt)
     if not match:
         return {"error": "Could not parse math expression"}
-    
+
     num1, op, num2 = match.groups()
     num1, num2 = int(num1), int(num2)
-    
+
     if op == '+':
         result = num1 + num2
     elif op == '-':
@@ -218,7 +238,7 @@ def handle_simple_math(prompt: str) -> Dict:
         result = num1 / num2 if num2 != 0 else "undefined"
     else:
         return {"error": "Unsupported operator"}
-    
+
     return {
         "action": "math_calculation",
         "description": f"Calculate {num1} {op} {num2}",
@@ -231,7 +251,13 @@ def handle_simple_math(prompt: str) -> Dict:
 
 def is_simple_greeting(prompt: str) -> bool:
     """Check if prompt is a simple greeting"""
-    greetings = ['hi', 'hello', 'hey', 'good morning', 'good afternoon', 'good evening']
+    greetings = [
+        'hi',
+        'hello',
+        'hey',
+        'good morning',
+        'good afternoon',
+        'good evening']
     return any(greeting in prompt.lower() for greeting in greetings)
 
 
@@ -250,22 +276,37 @@ def handle_simple_greeting(prompt: str) -> Dict:
 def is_aws_related(prompt: str) -> bool:
     """Check if prompt is AWS-related"""
     prompt_lower = prompt.lower()
-    
+
     # Explicit AWS service keywords
-    aws_services = ['aws', 'ec2', 's3', 'iam', 'lambda', 'cloudformation', 'rds', 'vpc', 'elb', 'alb']
+    aws_services = [
+        'aws',
+        'ec2',
+        's3',
+        'iam',
+        'lambda',
+        'cloudformation',
+        'rds',
+        'vpc',
+        'elb',
+        'alb']
     if any(service in prompt_lower for service in aws_services):
         return True
-    
+
     # AWS-specific resource keywords
     aws_resources = ['buckets', 'instances', 'security groups', 'policies']
     if any(resource in prompt_lower for resource in aws_resources):
         return True
-    
+
     # Infrastructure and architecture keywords
-    infra_keywords = ['infra', 'data flow', 'architecture', 'deployment', 'system']
+    infra_keywords = [
+        'infra',
+        'data flow',
+        'architecture',
+        'deployment',
+        'system']
     if any(keyword in prompt_lower for keyword in infra_keywords):
         return True
-    
+
     # AWS-specific action keywords (only when combined with AWS context)
     aws_actions = ['enumerate', 'list', 'describe']
     if any(action in prompt_lower for action in aws_actions):
@@ -273,23 +314,29 @@ def is_aws_related(prompt: str) -> bool:
         aws_context = ['aws', 'cloud', 'infrastructure', 'account', 'region']
         if any(context in prompt_lower for context in aws_context):
             return True
-    
+
     return False
 
 
 def handle_aws_request(prompt: str) -> Dict:
     """Handle AWS-related requests"""
     prompt_lower = prompt.lower()
-    
+
     # Check if this is a question (what/how/why/explain/describe)
-    question_keywords = ['what', 'how', 'why', 'explain', 'describe', 'tell me']
+    question_keywords = [
+        'what',
+        'how',
+        'why',
+        'explain',
+        'describe',
+        'tell me']
     is_question = any(keyword in prompt_lower for keyword in question_keywords)
-    
+
     if is_question:
         # Return a conversational response for questions
         return {
             "action": "chat_response",
-            "description": f"Explain infrastructure",
+            "description": "Explain infrastructure",
             "script": """print('📊 AI Sandbox Infrastructure Overview')
 print('')
 print('The AI Sandbox has three main components:')
@@ -304,12 +351,13 @@ print('  Backend → Supabase (PostgreSQL database)')
 print('  Backend → AWS S3 (storage)')
 print('  Backend → Real AWS Resources (EC2, S3, IAM, etc.)')
 print('')
-print('For specific AWS data, try: "List EC2 instances" or "Show S3 buckets"')""",
+print('For specific AWS data, try: "List EC2 instances" or "Show S3 '
+      'buckets"')""",
             "artifacts": [],
             "estimated_runtime_seconds": 1,
             "requires_input_files": []
         }
-    
+
     # Otherwise, determine specific AWS command
     if 's3' in prompt_lower or 'bucket' in prompt_lower:
         aws_command = 'list_s3_buckets'
@@ -326,49 +374,53 @@ print('For specific AWS data, try: "List EC2 instances" or "Show S3 buckets"')""
     else:
         aws_command = 'scan_resources'
         description = "Comprehensive AWS resource scan"
-    
+
     return {
         "action": "aws_command",
         "description": description,
-        "script": f"# AWS Command: {aws_command}\nprint('Executing AWS command: {aws_command}')\nprint('This will show real AWS data in the execution logs')",
+        "script": (
+            f"# AWS Command: {aws_command}\n"
+            f"print('Executing AWS command: {aws_command}')\n"
+            "print('This will show real AWS data in the execution logs')"
+        ),
         "artifacts": ["aws_output.json"],
         "estimated_runtime_seconds": 30,
         "requires_input_files": [],
-        "aws_command": aws_command
-    }
+        "aws_command": aws_command}
 
 
 def synthesize_plan(prompt: str, context: Optional[Dict] = None) -> Dict:
     """
     Use Gemini to synthesize an automation plan from a prompt
-    
+
     Args:
         prompt: Sanitized user prompt
         context: Optional context (user files, environment info, etc.)
-    
+
     Returns:
         Dict containing plan or error
-    
+
     Raises:
         Exception if AI request fails
     """
-    # ALL hardcoded handlers removed - OpenAI processes everything for rich, dynamic responses
-    
+    # ALL hardcoded handlers removed - OpenAI processes everything for rich,
+    # dynamic responses
+
     if not OPENAI_API_KEY:
         logger.warning("No OPENAI_API_KEY - returning mock plan")
         return _generate_mock_plan(prompt)
-    
+
     try:
         # Build the full prompt
         system_prompt = build_safe_system_prompt()
-        
+
         user_message = f"User Request: {prompt}\n\n"
-        
+
         if context:
             user_message += f"Context: {json.dumps(context, indent=2)}\n\n"
-        
+
         user_message += ""
-        
+
         # Call Gemini API
         model = genai.GenerativeModel(
             model_name=AI_MODEL,
@@ -377,40 +429,44 @@ def synthesize_plan(prompt: str, context: Optional[Dict] = None) -> Dict:
                 "max_output_tokens": AI_MAX_TOKENS,
             }
         )
-        
+
         # Combine system prompt and user message
         full_prompt = f"{system_prompt}\n\n{user_message}"
-        
+
         response = model.generate_content(full_prompt)
-        
+
         # Extract JSON from response
         response_text = response.text.strip()
-        
+
         # Try to extract JSON if wrapped in markdown
         if "```json" in response_text:
-            response_text = response_text.split("```json")[1].split("```")[0].strip()
+            response_text = response_text.split(
+                "```json")[1].split("```")[0].strip()
         elif "```" in response_text:
-            response_text = response_text.split("```")[1].split("```")[0].strip()
-        
+            response_text = response_text.split(
+                "```")[1].split("```")[0].strip()
+
         # Parse JSON
         plan_dict = json.loads(response_text)
-        
+
         # Check if AI refused
         if "error" in plan_dict and plan_dict["error"] == "REFUSE":
             logger.warning(f"AI refused request: {plan_dict.get('reason')}")
             return plan_dict
-        
+
         # Validate against Pydantic model
         plan = Plan(**plan_dict)
-        
+
         logger.info(f"Successfully synthesized plan: {plan.action}")
-        
+
         return plan.model_dump()
-    
+
     except json.JSONDecodeError as e:
-        logger.warning(f"AI returned non-JSON response, wrapping in JSON structure: {e}")
-        logger.info(f"Raw response text (first 200 chars): {response_text[:200]}")
-        
+        logger.warning(
+            f"AI returned non-JSON response, wrapping in JSON structure: {e}")
+        logger.info(
+            f"Raw response text (first 200 chars): {response_text[:200]}")
+
         # Groq often returns natural language instead of JSON
         # Return it as plain text in a chat_response structure
         return {
@@ -422,22 +478,22 @@ def synthesize_plan(prompt: str, context: Optional[Dict] = None) -> Dict:
             "estimated_runtime_seconds": 1,
             "requires_input_files": []
         }
-    
+
     except Exception as e:
         # DEBUG: Log full error details
-        logger.error(f"========== GEMINI API ERROR ==========")
+        logger.error("========== GEMINI API ERROR ==========")
         logger.error(f"Error type: {type(e).__name__}")
         logger.error(f"Error message: {str(e)}")
         logger.error(f"Full error repr: {repr(e)}")
         if hasattr(e, '__dict__'):
             logger.error(f"Error attributes: {e.__dict__}")
-        logger.error(f"======================================")
-        
+        logger.error("======================================")
+
         error_str = str(e).lower()
-        
-        
+
         # Check for quota/rate limit errors
-        if "429" in str(e) or "quota" in error_str or "rate" in error_str or "limit" in error_str:
+        if ("429" in str(e) or "quota" in error_str or "rate" in error_str or
+                "limit" in error_str):
             logger.error(f"Gemini API quota/rate limit exceeded: {e}")
             return {
                 "action": "chat_response",
@@ -451,22 +507,24 @@ print('')
 print('What to do:')
 print('1. Wait a few minutes for the quota to reset')
 print('2. Try a simpler, shorter question')
-print('3. Check quota limits: https://ai.google.dev/gemini-api/docs/rate-limits')
+print('3. Check quota limits: '
+      'https://ai.google.dev/gemini-api/docs/rate-limits')
 print('')
 print('The system will continue working once the quota resets.')""",
                 "artifacts": [],
                 "estimated_runtime_seconds": 1,
                 "requires_input_files": []
             }
-        
+
         # If the error looks like a safety block, explicitly refuse
-        if "safety" in error_str or "blocked" in error_str or "refusal" in error_str:
+        if ("safety" in error_str or "blocked" in error_str or
+                "refusal" in error_str):
             return {
                 "error": "REFUSE",
                 "reason": "Request blocked by safety filters",
                 "blocked": True
             }
-            
+
         logger.warning("Falling back to mock plan due to API error")
         return _generate_mock_plan(prompt)
 
@@ -477,9 +535,16 @@ def _generate_mock_plan(prompt: str) -> Dict:
     Returns JSON/markdown analysis instead of binary PDF generation
     """
     prompt_lower = prompt.lower()
-    
+
     # For analysis/reporting tasks, return structured JSON instead of PDF
-    if any(keyword in prompt_lower for keyword in ["report", "analysis", "audit", "check", "scan", "review"]):
+    if any(
+        keyword in prompt_lower for keyword in [
+            "report",
+            "analysis",
+            "audit",
+            "check",
+            "scan",
+            "review"]):
         return {
             "action": "analysis",
             "description": "Generate structured analysis report",
@@ -507,9 +572,14 @@ print(json.dumps(report, indent=2))
             "estimated_runtime_seconds": 5,
             "requires_input_files": []
         }
-    
+
     # Network scanning and reconnaissance
-    if any(keyword in prompt_lower for keyword in ["network", "hosts", "ports", "nmap"]):
+    if any(
+        keyword in prompt_lower for keyword in [
+            "network",
+            "hosts",
+            "ports",
+            "nmap"]):
         return {
             "action": "network_scan",
             "description": "Scan network for active hosts and services",
@@ -552,9 +622,10 @@ echo "Network scan completed. Results saved to network_scan_results.txt"
             "estimated_runtime_seconds": 30,
             "requires_input_files": []
         }
-    
+
     # System information gathering
-    elif any(keyword in prompt_lower for keyword in ["system", "info", "processes", "services", "configuration"]):
+    elif any(keyword in prompt_lower for keyword in [
+            "system", "info", "processes", "services", "configuration"]):
         return {
             "action": "system_info",
             "description": "Gather system information and configuration",
@@ -611,9 +682,10 @@ echo "System information gathered. Report saved to system_info.txt"
             "estimated_runtime_seconds": 15,
             "requires_input_files": []
         }
-    
+
     # File system exploration
-    elif any(keyword in prompt_lower for keyword in ["files", "directory", "explore", "search", "find"]):
+    elif any(keyword in prompt_lower for keyword in [
+            "files", "directory", "explore", "search", "find"]):
         return {
             "action": "file_exploration",
             "description": "Explore file system and search for files",
@@ -674,7 +746,7 @@ echo "File system exploration completed. Report saved to file_exploration.txt"
             "estimated_runtime_seconds": 20,
             "requires_input_files": []
         }
-    
+
     # Better greeting check - use "in" instead of exact match
     elif any(g in prompt_lower for g in ["hi", "hello", "hey", "greetings"]):
         return {
@@ -694,7 +766,7 @@ print("What would you like me to help you with today?")""",
             "estimated_runtime_seconds": 1,
             "requires_input_files": []
         }
-    
+
     elif "csv" in prompt_lower and "json" in prompt_lower:
         return {
             "action": "data_transformation",
@@ -730,7 +802,7 @@ print("CSV data converted to JSON and saved to output.json")
             "estimated_runtime_seconds": 5,
             "requires_input_files": []
         }
-    
+
     elif "image" in prompt_lower or "resize" in prompt_lower:
         return {
             "action": "image_process",
@@ -739,14 +811,15 @@ print("CSV data converted to JSON and saved to output.json")
 # Mock image processing
 echo "Processing image..."
 # Create a simple placeholder image file
-echo "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==" | base64 -d > processed_image.jpg
+echo "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwA" \\
+"ChwGA60e6kgAAAABJRU5ErkJggg==" | base64 -d > processed_image.jpg
 echo "Image processing completed. Saved to processed_image.jpg"
 """,
             "artifacts": ["processed_image.jpg"],
             "estimated_runtime_seconds": 45,
             "requires_input_files": ["input_image.jpg"]
         }
-    
+
     elif "test" in prompt_lower:
         return {
             "action": "run_tests",
@@ -769,7 +842,7 @@ echo "Test execution completed. Results saved to test_results.json"
             "estimated_runtime_seconds": 120,
             "requires_input_files": []
         }
-    
+
     elif "backup" in prompt_lower or "archive" in prompt_lower:
         return {
             "action": "backup",
@@ -787,7 +860,7 @@ echo "Backup completed. Archive saved to backup.tar.gz"
             "estimated_runtime_seconds": 60,
             "requires_input_files": []
         }
-    
+
     # Default: Return a helpful response for any unrecognized prompt
     return {
         "action": "general_response",
@@ -795,7 +868,8 @@ echo "Backup completed. Archive saved to backup.tar.gz"
         "script": f"""import sys
 print("Processing your request: {prompt[:100]}...")
 print("")
-print("I received your message but I'm not sure what specific action you want.")
+print("I received your message but I'm not sure what specific action you "
+      "want.")
 print("Here are some things I can help with:")
 print("")
 print("📋 AWS Commands:")
@@ -827,12 +901,11 @@ def validate_ai_response(response: Dict) -> bool:
     try:
         if "error" in response:
             return True  # Error responses are valid
-        
+
         # Validate as Plan
         Plan(**response)
         return True
-    
+
     except Exception as e:
         logger.error(f"Invalid AI response: {e}")
         return False
-

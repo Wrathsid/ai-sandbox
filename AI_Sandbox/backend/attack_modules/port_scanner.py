@@ -7,6 +7,7 @@ import socket
 from urllib.parse import urlparse
 from security_scanner import ScanResult
 
+
 def scan_ports(target_url: str, session, intensity='active', **kwargs) -> list:
     """
     Scan common ports on target host
@@ -14,7 +15,7 @@ def scan_ports(target_url: str, session, intensity='active', **kwargs) -> list:
     findings = []
     parsed = urlparse(target_url)
     domain = parsed.netloc.split(':')[0]  # Remove port if present
-    
+
     # Resolve domain to IP
     try:
         ip_address = socket.gethostbyname(domain)
@@ -28,7 +29,7 @@ def scan_ports(target_url: str, session, intensity='active', **kwargs) -> list:
             remediation="Verify the domain is correct and accessible.",
             cvss_score=0.0
         )]
-    
+
     # Common ports with their services
     common_ports = {
         21: "FTP",
@@ -51,61 +52,81 @@ def scan_ports(target_url: str, session, intensity='active', **kwargs) -> list:
         9200: "Elasticsearch",
         27017: "MongoDB"
     }
-    
+
     # Adjust scan scope based on intensity
     if intensity == 'passive':
         ports_to_scan = {80: "HTTP", 443: "HTTPS"}
     elif intensity == 'active':
-        ports_to_scan = {k: v for k, v in common_ports.items() if k in [21, 22, 80, 443, 3306, 5432, 8080, 8443]}
+        ports_to_scan = {
+            k: v for k, v in common_ports.items() if k in [
+                21, 22, 80, 443, 3306, 5432, 8080, 8443]}
     else:  # aggressive
         ports_to_scan = common_ports
-    
+
     open_ports = []
-    
+
     for port, service in ports_to_scan.items():
         sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         sock.settimeout(2)
-        
+
         result = sock.connect_ex((ip_address, port))
-        
+
         if result == 0:
             open_ports.append((port, service))
-            
+
             # Determine severity
             if port in [21, 23, 3306, 5432, 6379, 27017]:  # High-risk services
                 severity = "HIGH"
                 cvss_score = 7.5
             elif port in [22, 445, 3389, 5900]:  # Medium-risk
-                severity = "MEDIUM"  
+                severity = "MEDIUM"
                 cvss_score = 5.0
             else:
                 severity = "LOW"
                 cvss_score = 3.0
-            
-            findings.append(ScanResult(
-                vuln_type="Open Port",
-                severity=severity,
-                title=f"Port {port} Open ({service})",
-                description=f"Port {port} ({service}) is open on {domain} ({ip_address}). This service is accessible from the internet.",
-                affected_url=f"{domain}:{port}",
-                proof_of_concept=f"telnet {ip_address} {port}",
-                remediation=f"If {service} service is not needed publicly, restrict access using firewall rules or security groups.",
-                cvss_score=cvss_score
-            ))
-        
+
+            findings.append(
+                ScanResult(
+                    vuln_type="Open Port",
+                    severity=severity,
+                    title=f"Port {port} Open ({service})",
+                    description=(
+                        f"Port {port} ({service}) is open on {domain} "
+                        f"({ip_address}). This service is accessible from the "
+                        f"internet."
+                    ),
+                    affected_url=f"{domain}:{port}",
+                    proof_of_concept=f"telnet {ip_address} {port}",
+                    remediation=(
+                        f"If {service} service is not needed publicly, "
+                        f"restrict access using firewall rules or security "
+                        f"groups."
+                    ),
+                    cvss_score=cvss_score))
+
         sock.close()
-    
+
     # Summary
     if open_ports:
         findings.append(ScanResult(
             vuln_type="Port Scan Summary",
             severity="INFO",
             title=f"{len(open_ports)} Open Ports Discovered",
-            description=f"Found {len(open_ports)} open ports on {domain} ({ip_address}): " + ", ".join([f"{p}({s})" for p, s in open_ports]),
+            description=(
+                f"Found {len(open_ports)} open ports on {domain} "
+                f"({ip_address}): " + ", ".join(
+                    [f"{p}({s})" for p, s in open_ports])
+            ),
             affected_url=target_url,
-            proof_of_concept=f"Target IP: {ip_address}\nOpen Ports: " + ", ".join([str(p) for p, _ in open_ports]),
-            remediation="Review each open port and ensure only necessary services are exposed. Use principle of least privilege.",
+            proof_of_concept=(
+                f"Target IP: {ip_address}\nOpen Ports: " + ", ".join(
+                    [str(p) for p, _ in open_ports])
+            ),
+            remediation=(
+                "Review each open port and ensure only necessary services "
+                "are exposed. Use principle of least privilege."
+            ),
             cvss_score=0.0
         ))
-    
+
     return findings

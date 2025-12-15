@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Terminal, Shield, AlertTriangle, CheckCircle, Activity } from 'lucide-react';
+import { Activity } from 'lucide-react';
 
 const LiveConsole = ({ scanning, logs }) => {
     const scrollRef = useRef(null);
@@ -49,71 +49,55 @@ const LiveConsole = ({ scanning, logs }) => {
     }, [logs]);
 
     return (
-        <div className="live-console-container" style={{
-            background: '#0d1117',
-            borderRadius: '12px',
-            border: '1px solid #30363d',
-            fontFamily: 'Monaco, "Courier New", monospace',
-            overflow: 'hidden',
-            boxShadow: '0 10px 30px -10px rgba(0,0,0,0.5)',
-            marginTop: '2rem',
-            marginBottom: '2rem'
-        }}>
+        <div className="mt-8 mb-8 overflow-hidden rounded-xl border border-glass-border bg-black/60 shadow-2xl font-mono text-sm">
             {/* Terminal Header */}
-            <div style={{
-                background: '#161b22',
-                padding: '0.75rem 1rem',
-                borderBottom: '1px solid #30363d',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between'
-            }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                    <Activity size={16} color="#58a6ff" />
-                    <span style={{ color: '#c9d1d9', fontSize: '0.85rem', fontWeight: '600' }}>
+            <div className="flex items-center justify-between border-b border-glass-border bg-bg-900/80 px-4 py-3 backdrop-blur-md">
+                <div className="flex items-center gap-2">
+                    <Activity size={16} className="text-neon-cyan animate-pulse" />
+                    <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
                         Live Scan Terminal
                     </span>
                 </div>
-                <div style={{ display: 'flex', gap: '6px' }}>
-                    <div style={{ width: '10px', height: '10px', borderRadius: '50%', background: '#ff5f56' }}></div>
-                    <div style={{ width: '10px', height: '10px', borderRadius: '50%', background: '#ffbd2e' }}></div>
-                    <div style={{ width: '10px', height: '10px', borderRadius: '50%', background: '#27c93f' }}></div>
+                <div className="flex gap-1.5">
+                    <div className="h-2.5 w-2.5 rounded-full bg-neon-red/80 shadow-neon-red/50"></div>
+                    <div className="h-2.5 w-2.5 rounded-full bg-neon-orange/80 shadow-neon-orange/50"></div>
+                    <div className="h-2.5 w-2.5 rounded-full bg-neon-green/80 shadow-neon-green/50"></div>
                 </div>
             </div>
 
             {/* Logs Area */}
             <div
                 ref={scrollRef}
-                style={{
-                    height: '200px',
-                    overflowY: 'auto',
-                    padding: '1rem',
-                    color: '#3fb950',
-                    fontSize: '0.85rem',
-                    lineHeight: '1.6'
-                }}
+                className="h-[200px] overflow-y-auto p-4 cyber-scrollbar"
+                style={{ scrollBehavior: 'smooth' }}
             >
                 <AnimatePresence>
-                    {displayLogs.map((log, i) => (
-                        <motion.div
-                            key={i}
-                            initial={{ opacity: 0, x: -10 }}
-                            animate={{ opacity: 1, x: 0 }}
-                            style={{
-                                marginBottom: '4px',
-                                color: log.type === 'warning' ? '#d29922' :
-                                    log.type === 'success' ? '#3fb950' :
-                                        log.type === 'error' ? '#f85149' : '#8b949e'
-                            }}
-                        >
-                            {typeof log === 'string' ? log : log.msg}
-                        </motion.div>
-                    ))}
+                    {displayLogs.map((log, i) => {
+                        const msg = typeof log === 'string' ? log : log.msg;
+                        const type = typeof log === 'string' ? 'info' : log.type;
+
+                        let colorClass = 'text-slate-400';
+                        if (type === 'warning') colorClass = 'text-neon-orange';
+                        if (type === 'success') colorClass = 'text-neon-green';
+                        if (type === 'error') colorClass = 'text-neon-red';
+
+                        return (
+                            <motion.div
+                                key={i}
+                                initial={{ opacity: 0, x: -10 }}
+                                animate={{ opacity: 1, x: 0 }}
+                                className={`mb-1 ${colorClass}`}
+                            >
+                                <span className="opacity-50 mr-2">$</span>
+                                {msg}
+                            </motion.div>
+                        );
+                    })}
                     {scanning && (
                         <motion.div
                             animate={{ opacity: [0, 1, 0] }}
                             transition={{ repeat: Infinity, duration: 0.8 }}
-                            style={{ display: 'inline-block', width: '8px', height: '14px', background: '#3fb950', verticalAlign: 'middle', marginLeft: '5px' }}
+                            className="inline-block h-4 w-2 bg-neon-cyan align-middle ml-1"
                         />
                     )}
                 </AnimatePresence>

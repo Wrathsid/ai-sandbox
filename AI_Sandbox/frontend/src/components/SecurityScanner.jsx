@@ -1,7 +1,45 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import {
+    Shield,
+    Activity,
+    Lock,
+    Server,
+    Zap,
+    AlertTriangle,
+    Search,
+    Play,
+    Terminal,
+    CheckCircle2,
+    Loader2,
+    ChevronRight,
+    ChevronLeft,
+    Copy,
+    ChevronDown
+} from 'lucide-react';
+import { Toaster, toast } from 'react-hot-toast';
 import LiveConsole from './LiveConsole';
-import './SecurityScanner.css';
+// We rely on global cyberpunk.css now, but keeping this import if it has specific non-conflicting styles.
+// Ideally, we move fully to tailwind.
+import '../cyberpunk.css';
+import '../index.css';
+
+// Ultra-smooth spring animation configs (matches Home)
+const springConfig = {
+    type: "spring",
+    stiffness: 260,
+    damping: 20,
+    mass: 0.5,
+    restDelta: 0.001,
+    restSpeed: 0.001
+};
+
+const gentleConfig = {
+    type: "spring",
+    stiffness: 120,
+    damping: 14,
+    mass: 1
+};
 
 const SecurityScanner = () => {
     const [targetUrl, setTargetUrl] = useState('');
@@ -12,6 +50,7 @@ const SecurityScanner = () => {
     const [elapsedTime, setElapsedTime] = useState(0);
     const [results, setResults] = useState(null);
     const [error, setError] = useState(null);
+
     const [currentFindingIndex, setCurrentFindingIndex] = useState(0);
     const [deepPacketInspection, setDeepPacketInspection] = useState(false);
     const [apiFuzzing, setApiFuzzing] = useState(false);
@@ -33,7 +72,7 @@ const SecurityScanner = () => {
 
     const handleStartScan = async () => {
         if (!targetUrl) {
-            setError('Please enter a target URL');
+            toast.error('Please enter a target URL');
             return;
         }
 
@@ -42,6 +81,8 @@ const SecurityScanner = () => {
         setResults(null);
         setCurrentFindingIndex(0);
         setScanStartTime(Date.now());
+
+        toast.loading('Initializing scan protocols...', { id: 'scan-toast' });
 
         try {
             const response = await fetch(`${API_BASE_URL}/api/v1/scanner/scan`, {
@@ -63,6 +104,7 @@ const SecurityScanner = () => {
 
             pollScanStatus(data.scan_id);
         } catch (err) {
+            toast.error(err.message, { id: 'scan-toast' });
             setError(err.message);
             setScanning(false);
         }
@@ -77,7 +119,9 @@ const SecurityScanner = () => {
 
             if (pollCount > maxPolls) {
                 clearInterval(interval);
-                setError('Scan timed out after 3 minutes. Please try again.');
+                const timeoutMsg = 'Scan timed out after 3 minutes. Please try again.';
+                toast.error(timeoutMsg, { id: 'scan-toast' });
+                setError(timeoutMsg);
                 setScanning(false);
                 return;
             }
@@ -96,20 +140,20 @@ const SecurityScanner = () => {
                     clearInterval(interval);
                     try {
                         const resultsResponse = await fetch(`${API_BASE_URL}/api/v1/scanner/results/${id}`);
-
-                        if (!resultsResponse.ok) {
-                            throw new Error(`Failed to fetch results: ${resultsResponse.status}`);
-                        }
+                        if (!resultsResponse.ok) throw new Error(`Failed to fetch results: ${resultsResponse.status}`);
 
                         const resultsData = await resultsResponse.json();
                         setResults(resultsData.results);
                         setScanning(false);
+                        toast.success('Scan completed successfully!', { id: 'scan-toast' });
                     } catch (resultErr) {
+                        toast.error('Failed to fetch results', { id: 'scan-toast' });
                         setError('Scan completed but failed to fetch results: ' + resultErr.message);
                         setScanning(false);
                     }
                 } else if (statusData.status === 'failed') {
                     clearInterval(interval);
+                    toast.error(statusData.error || 'Scan failed', { id: 'scan-toast' });
                     setError(statusData.error || 'Scan failed');
                     setScanning(false);
                 }
@@ -120,403 +164,449 @@ const SecurityScanner = () => {
     };
 
     const copyToClipboard = (text) => {
-        navigator.clipboard.writeText(text).catch(err => {
-            // Silently fail or minimal log
+        navigator.clipboard.writeText(text).then(() => {
+            toast.success('Copied to clipboard');
+        }).catch(() => {
+            toast.error('Failed to copy');
         });
     };
 
     const getSeverityColor = (severity) => {
         const colors = {
-            CRITICAL: '#dc3545',
-            HIGH: '#fd7e14',
-            MEDIUM: '#ffc107',
-            LOW: '#17a2b8',
-            INFO: '#6c757d'
+            CRITICAL: 'bg-neon-red text-white border-neon-red',
+            HIGH: 'bg-orange-500 text-white border-orange-500',
+            MEDIUM: 'bg-yellow-500 text-black border-yellow-500',
+            LOW: 'bg-neon-cyan text-black border-neon-cyan',
+            INFO: 'bg-slate-500 text-white border-slate-500'
         };
-        return colors[severity] || '#6c757d';
+        return colors[severity] || 'bg-slate-500 text-white border-slate-500';
     };
 
     return (
         <motion.div
-            className="security-scanner"
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4 }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+            className="min-h-screen bg-bg-950 text-slate-200 font-mono"
         >
-            <div className="scanner-header">
-                <h1>New Security Scan</h1>
-                <p>Configure and launch a targeted assessment of your assets.</p>
-            </div>
+            <Toaster
+                position="top-right"
+                containerStyle={{ top: 80 }}
+                toastOptions={{
+                    duration: 3000,
+                    style: {
+                        background: 'rgba(7, 17, 38, 0.95)',
+                        color: '#fff',
+                        backdropFilter: 'blur(20px)',
+                        border: '1px solid rgba(51, 225, 255, 0.3)',
+                        borderRadius: '12px',
+                    }
+                }}
+            />
 
-            {/* Modern Mode Toggle */}
-            <div className="mode-toggle-container">
-                <div className="mode-toggle">
-                    <button
-                        className={`mode-option ${mode === 'attack' ? 'active' : ''}`}
-                        onClick={() => setMode('attack')}
-                        disabled={scanning}
-                    >
-                        {mode === 'attack' && (
-                            <motion.div
-                                layoutId="activeMode"
-                                className="active-pill"
-                                transition={{ type: "spring", stiffness: 300, damping: 30 }}
-                            />
-                        )}
-                        <span style={{ position: 'relative', zIndex: 1 }}>🎯 Attack Mode</span>
-                    </button>
-                    <button
-                        className={`mode-option ${mode === 'defense' ? 'active' : ''}`}
-                        onClick={() => setMode('defense')}
-                        disabled={scanning}
-                    >
-                        {mode === 'defense' && (
-                            <motion.div
-                                layoutId="activeMode"
-                                className="active-pill"
-                                transition={{ type: "spring", stiffness: 300, damping: 30 }}
-                            />
-                        )}
-                        <span style={{ position: 'relative', zIndex: 1 }}>🛡️ Defense Mode</span>
-                    </button>
+            {/* Cyber Background Grid */}
+            <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 0.15 }}
+                transition={{ duration: 1.5, ease: "easeOut" }}
+                className="fixed inset-0 z-0 pointer-events-none overflow-hidden"
+            >
+                <div className="perspective-grid w-full h-full">
+                    <div className="grid-plane"></div>
                 </div>
-            </div>
+            </motion.div>
 
-            {/* Scanner Configuration Card */}
-            <div className="scanner-config">
-                <div className="form-group">
-                    <label>Target URL or IP Address</label>
-                    <input
-                        type="url"
-                        className="url-input"
-                        placeholder="https://example.com"
-                        value={targetUrl}
-                        onChange={(e) => setTargetUrl(e.target.value)}
-                        disabled={scanning}
-                    />
-                </div>
-
-                <div className="config-row">
-                    <div className="form-group">
-                        <label>Scan Mode</label>
-                        <select
-                            className="mode-select"
-                            value={intensity}
-                            onChange={(e) => setIntensity(e.target.value)}
-                            disabled={scanning || mode === 'defense'}
+            {/* Header */}
+            <motion.header
+                initial={{ y: -80, opacity: 0, filter: "blur(10px)" }}
+                animate={{ y: 0, opacity: 1, filter: "blur(0px)" }}
+                transition={{ ...gentleConfig, delay: 0.1 }}
+                className="relative z-20 glass-panel border-b border-glass-border sticky top-0 px-6 py-3 backdrop-blur-xl"
+            >
+                <div className="max-w-7xl mx-auto flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                        <motion.div
+                            whileHover={{ scale: 1.05, rotate: 5 }}
+                            whileTap={{ scale: 0.95 }}
+                            transition={springConfig}
+                            className="w-10 h-10 bg-gradient-to-br from-neon-cyan to-blue-600 rounded-lg flex items-center justify-center shadow-lg shadow-neon-cyan/20 animate-pulse-node"
                         >
-                            <option value="passive">Standard Vulnerability Scan</option>
-                            <option value="active">Aggressive Penetration Test</option>
-                            <option value="aggressive">Passive Reconnaissance</option>
-                        </select>
-                    </div>
-
-                    <div className="form-group">
-                        <label>Intensity Profile</label>
-                        <select
-                            className="intensity-select"
-                            value={intensity}
-                            onChange={(e) => setIntensity(e.target.value)}
-                            disabled={scanning || mode === 'defense'}
-                        >
-                            <option value="passive">Passive (Safe)</option>
-                            <option value="active">Balanced (Recommended)</option>
-                            <option value="aggressive">Aggressive (Thorough)</option>
-                        </select>
+                            <Shield className="w-5 h-5 text-white" />
+                        </motion.div>
+                        <div>
+                            <h1 className="text-xl font-bold tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-neon-cyan to-white">
+                                Security Scanner
+                            </h1>
+                            <p className="text-xs text-slate-400 flex items-center gap-1">
+                                <span className="w-1.5 h-1.5 bg-neon-green rounded-full animate-pulse"></span>
+                                Active Defense & Vulnerability Assessment
+                            </p>
+                        </div>
                     </div>
                 </div>
+            </motion.header>
 
-                {/* Scan Options Checkboxes */}
-                <div className="scan-options">
-                    <div className="checkbox-group">
-                        <input
-                            type="checkbox"
-                            id="deepPacketInspection"
-                            checked={deepPacketInspection}
-                            onChange={(e) => setDeepPacketInspection(e.target.checked)}
-                            disabled={scanning}
-                        />
-                        <label htmlFor="deepPacketInspection">Deep Packet Inspection</label>
-                    </div>
-                    <div className="checkbox-group">
-                        <input
-                            type="checkbox"
-                            id="apiFuzzing"
-                            checked={apiFuzzing}
-                            onChange={(e) => setApiFuzzing(e.target.checked)}
-                            disabled={scanning}
-                        />
-                        <label htmlFor="apiFuzzing">API Fuzzing</label>
-                    </div>
-                </div>
+            {/* Main Content */}
+            <main className="relative z-10 max-w-7xl mx-auto px-6 py-8">
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
 
-                {error && (
-                    <div className="error-message">
-                        ❌ {error}
-                    </div>
-                )}
-
-                <button
-                    className="btn-scan"
-                    onClick={handleStartScan}
-                    disabled={scanning || !targetUrl}
-                >
-                    {scanning ? (
-                        <>🔄 Scanning...</>
-                    ) : (
-                        <>▶️ Initialize Scan</>
-                    )}
-                </button>
-            </div>
-
-            {/* Feature Cards */}
-            <AnimatePresence>
-                {!scanning && !results && (
+                    {/* Left Column: Configuration */}
                     <motion.div
-                        className="feature-cards"
-                        initial={{ opacity: 0, y: 20 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: -20 }}
-                        transition={{ delay: 0.2 }}
+                        initial={{ opacity: 0, x: -60, filter: "blur(8px)" }}
+                        animate={{ opacity: 1, x: 0, filter: "blur(0px)" }}
+                        transition={{ delay: 0.2, ...gentleConfig }}
+                        className="space-y-6"
                     >
-                        <div className="feature-card">
-                            <span className="feature-icon">▶️</span>
-                            <h4>Real-time Logs</h4>
-                            <p>Watch the scan execute in real-time via the console view.</p>
-                        </div>
-                        <div className="feature-card">
-                            <span className="feature-icon">💼</span>
-                            <h4>AI Analysis</h4>
-                            <p>Our models analyze patterns to find zero-day threats.</p>
-                        </div>
-                        <div className="feature-card">
-                            <span className="feature-icon">🛡️</span>
-                            <h4>Safe Mode</h4>
-                            <p>Non-destructive testing protocols enabled by default.</p>
-                        </div>
-                    </motion.div>
-                )}
-            </AnimatePresence>
+                        <div className="glass-panel rounded-xl p-6 border border-glass-border">
+                            <div className="flex items-center gap-2 mb-6">
+                                <Zap className="w-5 h-5 text-neon-cyan" />
+                                <h2 className="text-lg font-bold text-neon-cyan">Config & Launch</h2>
+                            </div>
 
-            {/* Scanning Progress */}
-            {scanning && (
-                <motion.div
-                    className="scan-progress"
-                    initial={{ opacity: 0, scale: 0.95 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                >
-                    <div className="spinner"></div>
-                    <p>Scanning {targetUrl}...</p>
-                    <small>Elapsed time: {elapsedTime}s | Maximum: 180s</small>
-
-                    {/* Live Console Visualization */}
-                    <LiveConsole scanning={scanning} logs={[]} />
-
-                    <div style={{ marginTop: '1rem', color: '#8b95a5', fontSize: '0.95rem' }}>
-                        ⏳ Please wait while the scanner tests for vulnerabilities...
-                    </div>
-                </motion.div>
-            )}
-
-            {/* Results Section */}
-            {results && results.success && (
-                <motion.div
-                    className="scan-results"
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.5 }}
-                >
-                    <div className="results-header">
-                        <h2>📊 Scan Results</h2>
-                        <div className="results-meta">
-                            <span>Target: {results.target_url}</span>
-                            <span>Mode: {results.mode}</span>
-                            <span>Duration: {results.statistics?.duration_seconds}s</span>
-                        </div>
-                    </div>
-
-                    {/* Statistics Overview */}
-                    <div className="statistics-grid">
-                        <div className="stat-card critical">
-                            <div className="stat-number">{results.statistics?.critical || 0}</div>
-                            <div className="stat-label">Critical</div>
-                        </div>
-                        <div className="stat-card high">
-                            <div className="stat-number">{results.statistics?.high || 0}</div>
-                            <div className="stat-label">High</div>
-                        </div>
-                        <div className="stat-card medium">
-                            <div className="stat-number">{results.statistics?.medium || 0}</div>
-                            <div className="stat-label">Medium</div>
-                        </div>
-                        <div className="stat-card low">
-                            <div className="stat-number">{results.statistics?.low || 0}</div>
-                            <div className="stat-label">Low</div>
-                        </div>
-                        <div className="stat-card info">
-                            <div className="stat-number">{results.statistics?.info || 0}</div>
-                            <div className="stat-label">Info</div>
-                        </div>
-                    </div>
-
-                    {/* Findings List with Pagination */}
-                    <div className="findings-list">
-                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.5rem' }}>
-                            <h3>Findings ({results.findings?.length || 0})</h3>
-                            {results.findings && results.findings.length > 0 && (
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+                            {/* Mode Toggle */}
+                            <div className="flex bg-bg-800/50 p-1 rounded-lg mb-6 border border-slate-700/50">
+                                {['attack', 'defense'].map((m) => (
                                     <button
-                                        onClick={() => setCurrentFindingIndex(prev => Math.max(0, prev - 1))}
-                                        disabled={currentFindingIndex === 0}
-                                        style={{
-                                            padding: '0.5rem 1rem',
-                                            background: currentFindingIndex === 0 ? '#374151' : '#5b67ea',
-                                            color: 'white',
-                                            border: 'none',
-                                            borderRadius: '6px',
-                                            cursor: currentFindingIndex === 0 ? 'not-allowed' : 'pointer',
-                                            fontSize: '0.9rem',
-                                            fontWeight: '500',
-                                            opacity: currentFindingIndex === 0 ? 0.5 : 1
-                                        }}
+                                        key={m}
+                                        onClick={() => !scanning && setMode(m)}
+                                        className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-md text-sm font-medium transition-all duration-300 relative ${mode === m ? 'text-white' : 'text-slate-400 hover:text-slate-200'}`}
+                                        disabled={scanning}
                                     >
-                                        ← Previous
+                                        {mode === m && (
+                                            <motion.div
+                                                layoutId="activeMode"
+                                                className={`absolute inset-0 rounded-md shadow-md ${m === 'attack' ? 'bg-neon-red/20 border border-neon-red/30' : 'bg-neon-green/20 border border-neon-green/30'}`}
+                                                transition={springConfig}
+                                            />
+                                        )}
+                                        <span className="relative z-10 flex items-center gap-2">
+                                            {m === 'attack' ? <Zap size={14} /> : <Shield size={14} />}
+                                            {m.charAt(0).toUpperCase() + m.slice(1)} Mode
+                                        </span>
                                     </button>
-                                    <span style={{ fontSize: '0.95rem', color: '#8b95a5', fontWeight: '500' }}>
-                                        Finding {currentFindingIndex + 1} of {results.findings.length}
-                                    </span>
-                                    <button
-                                        onClick={() => setCurrentFindingIndex(prev => Math.min(results.findings.length - 1, prev + 1))}
-                                        disabled={currentFindingIndex === results.findings.length - 1}
-                                        style={{
-                                            padding: '0.5rem 1rem',
-                                            background: currentFindingIndex === results.findings.length - 1 ? '#374151' : '#5b67ea',
-                                            color: 'white',
-                                            border: 'none',
-                                            borderRadius: '6px',
-                                            cursor: currentFindingIndex === results.findings.length - 1 ? 'not-allowed' : 'pointer',
-                                            fontSize: '0.9rem',
-                                            fontWeight: '500',
-                                            opacity: currentFindingIndex === results.findings.length - 1 ? 0.5 : 1
-                                        }}
-                                    >
-                                        Next →
-                                    </button>
+                                ))}
+                            </div>
+
+                            <div className="space-y-4">
+                                <div>
+                                    <label className="text-xs text-slate-400 uppercase tracking-widest mb-2 block">Target URL</label>
+                                    <div className="relative group">
+                                        <div className="absolute -inset-[1px] bg-gradient-to-r from-neon-cyan/0 via-neon-cyan/30 to-neon-cyan/0 rounded-lg opacity-0 group-focus-within:opacity-100 transition-opacity duration-500"></div>
+                                        <div className="relative flex items-center">
+                                            <Search className="absolute left-3 w-4 h-4 text-slate-500" />
+                                            <input
+                                                type="url"
+                                                value={targetUrl}
+                                                onChange={(e) => setTargetUrl(e.target.value)}
+                                                placeholder="https://example.com"
+                                                className="w-full bg-slate-900/80 border border-slate-700/50 rounded-lg py-3 pl-10 pr-4 text-white placeholder-slate-500 focus:outline-none focus:border-neon-cyan/50 transition-all duration-300 font-mono text-sm"
+                                                disabled={scanning}
+                                            />
+                                        </div>
+                                    </div>
                                 </div>
-                            )}
-                        </div>
-                        {results.findings && results.findings.length > 0 && (() => {
-                            const finding = results.findings[currentFindingIndex];
-                            const index = currentFindingIndex;
-                            return (
-                                <div key={index} className="finding-card-enhanced">
-                                    {/* Finding Header */}
-                                    <div className="finding-header">
-                                        <div className="header-left">
-                                            <span
-                                                className="severity-badge"
-                                                style={{ backgroundColor: getSeverityColor(finding.severity) }}
+
+                                <div className="grid grid-cols-2 gap-4">
+                                    <div>
+                                        <label className="text-xs text-slate-400 uppercase tracking-widest mb-2 block">Intensity</label>
+                                        <div className="relative">
+                                            <select
+                                                value={intensity}
+                                                onChange={(e) => setIntensity(e.target.value)}
+                                                className="w-full bg-slate-900/80 border border-slate-700/50 rounded-lg py-3 px-4 text-white focus:outline-none focus:border-neon-cyan/50 appearance-none font-mono text-sm cursor-pointer hover:bg-slate-800/80 transition-colors"
+                                                disabled={scanning || mode === 'defense'}
                                             >
-                                                {finding.severity}
-                                            </span>
-                                            <span className="vuln-type-badge">{finding.vuln_type}</span>
+                                                <option value="passive">Low (Passive)</option>
+                                                <option value="active">Medium (Active)</option>
+                                                <option value="aggressive">High (Aggressive)</option>
+                                            </select>
+                                            <ChevronDown className="absolute right-3 top-3.5 w-4 h-4 text-slate-500 pointer-events-none" />
                                         </div>
-                                        {finding.cvss_score > 0 && (
-                                            <div className="cvss-score-large">
-                                                <div className="cvss-label">CVSS Score</div>
-                                                <div className="cvss-value">{finding.cvss_score}</div>
-                                            </div>
-                                        )}
                                     </div>
 
-                                    {/* Issue Summary */}
-                                    <h4 className="finding-title">📋 {finding.title}</h4>
-
-                                    {/* Why It's Risky */}
-                                    <div className="risk-explanation">
-                                        <h5>⚠️ Why This Matters</h5>
-                                        <p>{finding.description}</p>
+                                    <div className="flex flex-col gap-2 justify-end">
+                                        <label className="flex items-center gap-2 text-sm text-slate-300 cursor-pointer">
+                                            <input
+                                                type="checkbox"
+                                                checked={deepPacketInspection}
+                                                onChange={e => setDeepPacketInspection(e.target.checked)}
+                                                className="accent-neon-cyan"
+                                                disabled={scanning}
+                                            />
+                                            Deep Packet Insp.
+                                        </label>
+                                        <label className="flex items-center gap-2 text-sm text-slate-300 cursor-pointer">
+                                            <input
+                                                type="checkbox"
+                                                checked={apiFuzzing}
+                                                onChange={e => setApiFuzzing(e.target.checked)}
+                                                className="accent-neon-cyan"
+                                                disabled={scanning}
+                                            />
+                                            API Fuzzing
+                                        </label>
                                     </div>
+                                </div>
 
-                                    {/* Affected Resource */}
-                                    <div className="affected-resource">
-                                        <h5>📍 Affected Resource</h5>
-                                        <div style={{
-                                            display: 'flex',
-                                            alignItems: 'flex-start',
-                                            gap: '0.5rem',
-                                            background: '#1f2937',
-                                            padding: '0.75rem',
-                                            borderRadius: '8px',
-                                            border: '1px solid #374151'
-                                        }}>
-                                            <code style={{
-                                                flex: 1,
-                                                color: '#60a5fa',
-                                                fontSize: '0.85rem',
-                                                wordBreak: 'break-all',
-                                                lineHeight: '1.6'
-                                            }}>
-                                                {finding.affected_url}
-                                            </code>
-                                            <button
-                                                onClick={() => copyToClipboard(finding.affected_url)}
-                                                style={{
-                                                    padding: '0.4rem 0.75rem',
-                                                    background: '#374151',
-                                                    color: '#9ca3af',
-                                                    border: '1px solid #4b5563',
-                                                    borderRadius: '6px',
-                                                    cursor: 'pointer',
-                                                    fontSize: '0.8rem',
-                                                    flexShrink: 0,
-                                                    transition: 'all 0.2s'
-                                                }}
-                                                title="Copy URL"
-                                            >
-                                                📋 Copy
-                                            </button>
-                                        </div>
-                                        {finding.cwe_id && (
-                                            <span className="cwe-badge" style={{ marginTop: '0.5rem', display: 'inline-block' }}>
-                                                <a
-                                                    href={`https://cwe.mitre.org/data/definitions/${finding.cwe_id.replace('CWE-', '')}.html`}
-                                                    target="_blank"
-                                                    rel="noopener noreferrer"
-                                                >
-                                                    {finding.cwe_id}
-                                                </a>
-                                            </span>
-                                        )}
-                                    </div>
-
-                                    {/* Remediation Steps */}
-                                    {finding.remediation && (
-                                        <div className="remediation-section">
-                                            <h5>🔧 Step-by-Step Remediation</h5>
-                                            <div className="remediation-steps">
-                                                {finding.remediation.split('\n').map((step, i) => (
-                                                    step.trim() && (
-                                                        <div key={i} className="remediation-step">
-                                                            <span className="step-number">{i + 1}</span>
-                                                            <span className="step-text">{step.trim()}</span>
-                                                        </div>
-                                                    )
-                                                ))}
-                                            </div>
-                                        </div>
+                                <motion.button
+                                    onClick={handleStartScan}
+                                    disabled={scanning || !targetUrl}
+                                    whileHover={{ scale: 1.02, y: -2 }}
+                                    whileTap={{ scale: 0.98 }}
+                                    transition={springConfig}
+                                    className={`w-full py-4 mt-4 rounded-lg flex items-center justify-center gap-2 font-bold shadow-lg transition-all duration-300 ${scanning
+                                        ? 'bg-slate-700 text-slate-400 cursor-not-allowed'
+                                        : 'bg-gradient-to-r from-neon-cyan to-blue-600 text-white shadow-neon-cyan/20 hover:shadow-neon-cyan/40'}`}
+                                >
+                                    {scanning ? (
+                                        <>
+                                            <Loader2 className="w-5 h-5 animate-spin" />
+                                            Scanning Target...
+                                        </>
+                                    ) : (
+                                        <>
+                                            <Play className="w-5 h-5 fill-current" />
+                                            Initialize Scan
+                                        </>
                                     )}
+                                </motion.button>
+                            </div>
+                        </div>
+
+                        {/* Console Preview during scan */}
+                        <AnimatePresence>
+                            {scanning && (
+                                <motion.div
+                                    initial={{ opacity: 0, y: 20 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    exit={{ opacity: 0, scale: 0.95 }}
+                                    className="glass-panel rounded-xl p-6 border border-glass-border overflow-hidden"
+                                >
+                                    <div className="flex items-center justify-between mb-4">
+                                        <div className="flex items-center gap-2">
+                                            <Terminal className="w-4 h-4 text-neon-orange" />
+                                            <span className="text-sm font-bold text-neon-orange">Live Terminal</span>
+                                        </div>
+                                        <span className="text-xs text-slate-500">{elapsedTime}s elapsed</span>
+                                    </div>
+                                    {/* Reusing LiveConsole but passing empty logs for now or connect it if real logs exist */}
+                                    <LiveConsole scanning={scanning} logs={[]} />
+                                </motion.div>
+                            )}
+                        </AnimatePresence>
+                    </motion.div>
+
+                    {/* Right Column: Results & Info */}
+                    <motion.div
+                        initial={{ opacity: 0, x: 60, filter: "blur(8px)" }}
+                        animate={{ opacity: 1, x: 0, filter: "blur(0px)" }}
+                        transition={{ delay: 0.3, ...gentleConfig }}
+                        className="space-y-6"
+                    >
+                        {!results ? (
+                            <div className="glass-panel rounded-xl p-8 border border-glass-border text-center flex flex-col items-center justify-center h-full min-h-[400px]">
+                                <div className="w-20 h-20 bg-bg-800/50 rounded-full flex items-center justify-center mb-6">
+                                    <Server className="w-10 h-10 text-slate-600" />
                                 </div>
-                            );
-                        })()}
-                        {(!results.findings || results.findings.length === 0) && (
-                            <div className="no-findings">
-                                ✅ No vulnerabilities found! The site appears secure.
+                                <h3 className="text-xl font-bold text-slate-300 mb-2">Ready to Scan</h3>
+                                <p className="text-slate-500 max-w-sm mx-auto">
+                                    Configure your target URL and parameters on the left to begin a comprehensive security assessment.
+                                </p>
+                            </div>
+                        ) : (
+                            <div className="space-y-6">
+                                {/* Results Header Card */}
+                                <motion.div
+                                    initial={{ opacity: 0, y: 20 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    className="glass-panel rounded-xl p-6 border border-glass-border"
+                                >
+                                    <div className="flex items-center justify-between mb-6">
+                                        <div>
+                                            <h2 className="text-xl font-bold text-white flex items-center gap-2">
+                                                <CheckCircle2 className="text-neon-green w-6 h-6" />
+                                                Scan Complete
+                                            </h2>
+                                            <p className="text-sm text-slate-400 mt-1">{results.target_url}</p>
+                                        </div>
+                                        <div className="text-right">
+                                            <div className="text-2xl font-bold text-neon-cyan">{results.findings?.length || 0}</div>
+                                            <div className="text-xs text-slate-500 uppercase">Findings</div>
+                                        </div>
+                                    </div>
+
+                                    {/* Stats Grid */}
+                                    <div className="grid grid-cols-5 gap-2">
+                                        {['CRITICAL', 'HIGH', 'MEDIUM', 'LOW', 'INFO'].map(level => {
+                                            const count = results.statistics?.[level.toLowerCase()] || 0;
+                                            const colorClass = getSeverityColor(level);
+                                            // Extract just the text color for the number
+                                            const textColor = colorClass.split(' ').find(c => c.startsWith('text-')) || 'text-white';
+
+                                            return (
+                                                <div key={level} className="bg-bg-800/40 rounded-lg p-2 text-center border border-slate-700/30">
+                                                    <div className={`text-lg font-bold ${textColor}`}>{count}</div>
+                                                    <div className="text-[10px] text-slate-500 uppercase tracking-wider">{level.slice(0, 3)}</div>
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                </motion.div>
+
+                                {/* Findings Detail Card */}
+                                {results.findings && results.findings.length > 0 ? (
+                                    <motion.div
+                                        key={currentFindingIndex}
+                                        initial={{ opacity: 0, x: 20 }}
+                                        animate={{ opacity: 1, x: 0 }}
+                                        transition={gentleConfig}
+                                        className="glass-panel rounded-xl border border-glass-border overflow-hidden"
+                                    >
+                                        {/* Pagination Header */}
+                                        <div className="bg-bg-800/50 p-4 border-b border-glass-border flex items-center justify-between">
+                                            <h3 className="font-bold text-slate-200 flex items-center gap-2">
+                                                <AlertTriangle className="w-4 h-4 text-neon-orange" />
+                                                Detail View
+                                            </h3>
+                                            <div className="flex items-center gap-2">
+                                                <button
+                                                    onClick={() => setCurrentFindingIndex(i => Math.max(0, i - 1))}
+                                                    disabled={currentFindingIndex === 0}
+                                                    className="p-1.5 rounded-md hover:bg-slate-700 disabled:opacity-30 disabled:hover:bg-transparent transition-colors"
+                                                >
+                                                    <ChevronLeft className="w-4 h-4" />
+                                                </button>
+                                                <span className="text-xs font-mono text-slate-400">
+                                                    {currentFindingIndex + 1} / {results.findings.length}
+                                                </span>
+                                                <button
+                                                    onClick={() => setCurrentFindingIndex(i => Math.min(results.findings.length - 1, i + 1))}
+                                                    disabled={currentFindingIndex === results.findings.length - 1}
+                                                    className="p-1.5 rounded-md hover:bg-slate-700 disabled:opacity-30 disabled:hover:bg-transparent transition-colors"
+                                                >
+                                                    <ChevronRight className="w-4 h-4" />
+                                                </button>
+                                            </div>
+                                        </div>
+
+                                        <div className="p-6">
+                                            {(() => {
+                                                const finding = results.findings[currentFindingIndex];
+                                                return (
+                                                    <div className="space-y-6">
+                                                        <div className="flex items-start justify-between gap-4">
+                                                            <div>
+                                                                <span className={`inline-block px-2 py-1 rounded text-xs font-bold mb-2 ${getSeverityColor(finding.severity)} bg-opacity-10 border bg-transparent`}>
+                                                                    {finding.severity}
+                                                                </span>
+                                                                <h4 className="text-lg font-bold text-white">{finding.title}</h4>
+                                                            </div>
+                                                            {finding.cvss_score > 0 && (
+                                                                <div className="text-center bg-bg-800/50 p-2 rounded-lg border border-slate-700/50">
+                                                                    <div className="text-xs text-slate-500">CVSS</div>
+                                                                    <div className="text-xl font-bold text-neon-orange">{finding.cvss_score}</div>
+                                                                </div>
+                                                            )}
+                                                        </div>
+
+                                                        <div className="space-y-3">
+                                                            <h5 className="text-sm font-bold text-slate-400 uppercase tracking-wider flex items-center gap-2">
+                                                                <Activity className="w-3 h-3" /> Impact Analysis
+                                                            </h5>
+                                                            <p className="text-sm text-slate-300 leading-relaxed bg-bg-800/30 p-3 rounded-lg border border-slate-700/30">
+                                                                {finding.description}
+                                                            </p>
+                                                        </div>
+
+                                                        {finding.affected_url && (
+                                                            <div className="space-y-2">
+                                                                <h5 className="text-sm font-bold text-slate-400 uppercase tracking-wider">Affected Resource</h5>
+                                                                <div className="flex items-center gap-2 bg-black/40 p-2 rounded border border-slate-800">
+                                                                    <code className="text-xs text-blue-400 truncate flex-1 font-mono">{finding.affected_url}</code>
+                                                                    <button
+                                                                        onClick={() => copyToClipboard(finding.affected_url)}
+                                                                        className="p-1 hover:text-white text-slate-500 transition-colors"
+                                                                    >
+                                                                        <Copy className="w-3 h-3" />
+                                                                    </button>
+                                                                </div>
+                                                            </div>
+                                                        )}
+
+                                                        {finding.metasploit_modules && finding.metasploit_modules.length > 0 && (
+                                                            <div className="space-y-2">
+                                                                <h5 className="text-sm font-bold text-neon-red uppercase tracking-wider flex items-center gap-2">
+                                                                    <Terminal className="w-4 h-4" /> Metasploit Pairing
+                                                                </h5>
+                                                                <div className="bg-black/60 rounded-lg border border-neon-red/30 p-3 space-y-2">
+                                                                    {finding.metasploit_modules.map((mod, idx) => (
+                                                                        <div key={idx} className="flex items-center justify-between gap-2 group">
+                                                                            <code className="text-xs text-neon-red font-mono break-all">{mod}</code>
+                                                                            <button
+                                                                                onClick={() => copyToClipboard(mod)}
+                                                                                className="opacity-0 group-hover:opacity-100 p-1 hover:bg-neon-red/20 rounded text-neon-red transition-all"
+                                                                                title="Copy module path"
+                                                                            >
+                                                                                <Copy className="w-3 h-3" />
+                                                                            </button>
+                                                                        </div>
+                                                                    ))}
+                                                                </div>
+                                                            </div>
+                                                        )}
+
+                                                        {finding.proof_of_concept && (
+                                                            <div className="space-y-2">
+                                                                <h5 className="text-sm font-bold text-slate-400 uppercase tracking-wider">Proof of Concept / Commands</h5>
+                                                                <div className="relative group bg-black/40 p-3 rounded border border-slate-800 font-mono text-xs text-slate-300 whitespace-pre-wrap overflow-x-auto">
+                                                                    {finding.proof_of_concept}
+                                                                    <button
+                                                                        onClick={() => copyToClipboard(finding.proof_of_concept)}
+                                                                        className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 p-1 bg-slate-800 hover:bg-slate-700 rounded transition-all"
+                                                                        title="Copy to clipboard"
+                                                                    >
+                                                                        <Copy className="w-3 h-3" />
+                                                                    </button>
+                                                                </div>
+                                                            </div>
+                                                        )}
+
+                                                        {finding.remediation && (
+                                                            <div className="space-y-3">
+                                                                <h5 className="text-sm font-bold text-slate-400 uppercase tracking-wider flex items-center gap-2">
+                                                                    <Lock className="w-3 h-3" /> Remediation
+                                                                </h5>
+                                                                <div className="space-y-2">
+                                                                    {finding.remediation.split('\n').map((step, i) => (
+                                                                        step.trim() && (
+                                                                            <div key={i} className="flex gap-3 text-sm text-slate-300">
+                                                                                <span className="flex-shrink-0 w-5 h-5 rounded-full bg-neon-cyan/10 text-neon-cyan flex items-center justify-center text-xs font-bold border border-neon-cyan/20">
+                                                                                    {i + 1}
+                                                                                </span>
+                                                                                <span className="leading-snug">{step.trim()}</span>
+                                                                            </div>
+                                                                        )
+                                                                    ))}
+                                                                </div>
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                );
+                                            })()}
+                                        </div>
+                                    </motion.div>
+                                ) : (
+                                    <div className="glass-panel rounded-xl p-8 border border-glass-border text-center">
+                                        <Shield className="w-12 h-12 text-neon-green mx-auto mb-4" />
+                                        <h3 className="text-lg font-bold text-white">System Secure</h3>
+                                        <p className="text-slate-400 mt-2">No vulnerabilities detected in this scan.</p>
+                                    </div>
+                                )}
                             </div>
                         )}
-                    </div>
-                </motion.div>
-            )}
+                    </motion.div>
+                </div>
+            </main>
         </motion.div>
     );
 };

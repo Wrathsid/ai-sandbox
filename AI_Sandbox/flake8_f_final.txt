@@ -1,0 +1,11 @@
+[1mbackend/attack_modules\privilege_escalation.py[m[36m:[m159[36m:[m13[36m:[m [1m[31mF841[m local variable 'identity_type' is assigned to but never used
+            identity_type = 'user'
+            ^
+[1mbackend/attack_modules\ssrf_detector.py[m[36m:[m9[36m:[m1[36m:[m [1m[31mF401[m 'urllib.parse.urlparse' imported but unused
+from urllib.parse import urlparse
+^
+[1mbackend/attack_modules\ssrf_detector.py[m[36m:[m75[36m:[m21[36m:[m [1m[31mF841[m local variable 'ssrf_detected' is assigned to but never used
+                    ssrf_detected = False
+                    ^
+1     F401 'urllib.parse.urlparse' imported but unused
+2     F841 local variable 'identity_type' is assigned to but never used
