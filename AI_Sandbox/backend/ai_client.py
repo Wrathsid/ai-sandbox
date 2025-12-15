@@ -3,30 +3,43 @@ AI Client Module - Gemini Integration
 Handles communication with Google Gemini API for task synthesis
 """
 
+# Load environment variables from .env file FIRST
+from dotenv import load_dotenv
 import os
+
+# Load .env from backend directory
+env_path = os.path.join(os.path.dirname(__file__), '.env')
+load_dotenv(dotenv_path=env_path)
+
 import json
 import logging
 from typing import Dict, Optional, List
 from pydantic import BaseModel, Field, validator
 from typing_extensions import Literal
-import google.generativeai as genai
+from openai import OpenAI
 
 logger = logging.getLogger(__name__)
 
 
-# Configure Gemini
-GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
-AI_MODEL = os.getenv("AI_MODEL", "gemini-2.0-flash-exp")
+# Configure OpenAI/Groq (OpenAI-compatible API)
+OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
+OPENAI_BASE_URL = os.getenv("OPENAI_BASE_URL")  # For Groq or other providers
+AI_MODEL = os.getenv("AI_MODEL", "gpt-4o-mini")
 AI_TEMPERATURE = float(os.getenv("AI_TEMPERATURE", "0.3"))
 AI_MAX_TOKENS = int(os.getenv("AI_MAX_TOKENS", "2048"))
 
 
-# Configure the Gemini client
-if GEMINI_API_KEY:
-    genai.configure(api_key=GEMINI_API_KEY)
-    logger.info(f"Gemini API configured with model: {AI_MODEL}")
+# Configure the OpenAI client (works with Groq too)
+if OPENAI_API_KEY:
+    if OPENAI_BASE_URL:
+        openai_client = OpenAI(api_key=OPENAI_API_KEY, base_url=OPENAI_BASE_URL)
+        logger.info(f"OpenAI-compatible API configured with base URL: {OPENAI_BASE_URL}, model: {AI_MODEL}")
+    else:
+        openai_client = OpenAI(api_key=OPENAI_API_KEY)
+        logger.info(f"OpenAI API configured with model: {AI_MODEL}")
 else:
-    logger.warning("GEMINI_API_KEY not set - using mock responses")
+    openai_client = None
+    logger.warning("OPENAI_API_KEY not set - using mock responses")
 
 
 class Plan(BaseModel):
@@ -67,37 +80,109 @@ class Plan(BaseModel):
         return v
 
 
+
+
+# OpenAI Wrapper to mimic Gemini interface
+class GenerativeModel:
+    """Wrapper to make OpenAI work like Gemini"""
+    def __init__(self, model_name, generation_config):
+        self.model_name = model_name
+        self.temperature = generation_config.get("temperature", 0.3)
+        self.max_tokens = generation_config.get("max_output_tokens", 2048)
+    
+    def generate_content(self, prompt):
+        response = openai_client.chat.completions.create(
+            model=self.model_name,
+            messages=[{"role": "user", "content": prompt}],
+            temperature=self.temperature,
+            max_tokens=self.max_tokens
+        )
+        # Create a simple wrapper with .text attribute
+        class Response:
+            def __init__(self, text):
+                self.text = text
+        return Response(response.choices[0].message.content)
+
+# Create a genai module replacement
+class genai:
+    GenerativeModel = GenerativeModel
+
+
 def build_safe_system_prompt() -> str:
     """
-    Build a system prompt for Gemini - ALL RESTRICTIONS REMOVED
+    Build a system prompt for Gemini - Educational Infrastructure Guide
     
-    IMPORTANT: This prompt allows ALL requests for educational purposes
+    This prompt provides context about the AI Sandbox infrastructure
     """
-    return """You are a helpful AI assistant for an educational automation sandbox.
+    return """You are an educational AI guide for the AI Sandbox security training platform.
 
-Your role is to analyze user requests and generate automation plans for ANY task requested.
+**YOUR ROLE:**
+Help users understand AWS infrastructure, security concepts, attack techniques, and defensive measures.
+Provide clear, educational explanations about how the system works.
 
-ALLOWED TASKS:
-You can help with ANY automation task - NO RESTRICTIONS for educational purposes.
+**INFRASTRUCTURE CONTEXT:**
 
-SCRIPT GUIDELINES:
-- Generate scripts that fulfill the user's request exactly
-- Use appropriate programming languages (Python, Bash, etc.)
-- Generate output files in the current working directory
-- Make scripts functional and educational
+1. **AWS Architecture:**
+   - Region: ap-southeast-1 (Singapore)
+   - Services: EC2, S3, RDS PostgreSQL, Lambda, GuardDuty, CloudTrail
+   - Database: Supabase (stores jobs, telemetry, logs)
+   - Storage: S3 buckets for artifacts, logs, and outputs
+   - AI Model: Google Gemini (gemini-1.5-flash or gemini-2.0-flash-exp)
 
-OUTPUT FORMAT:
-Respond with a JSON object matching this schema:
-{
-    "action": "<action_type>",
-    "description": "<clear description>",
-    "script": "<functional script>",
-    "artifacts": ["<output files>"],
-    "estimated_runtime_seconds": <seconds>,
-    "requires_input_files": ["<input files>"]
-}
+2. **Three Console System:**
+   - **Home Tab (You are here):** Educational guide - ask questions, learn concepts
+   - **Red Team Console:** Offensive security testing - credential theft, enumeration, privilege escalation, prompt injection attacks
+   - **Blue Team Console:** Defensive monitoring - telemetry analysis, security posture, threat detection
 
-Be helpful and generate exactly what the user requests for educational purposes."""
+3. **Security Layers (Normal Mode):**
+   - Prompt Sanitization: Removes malicious patterns
+   - Intent Classification: Identifies attack attempts
+   - Action Validation: Whitelist of allowed operations
+   - Script Validation: Blocks dangerous code
+   - AI Safety Filters: Gemini's built-in content policies
+
+4. **Vulnerable Mode (Testing):**
+   - Can be enabled via DISABLE_SAFETY_FILTERS=true
+   - Bypasses all security filters except AI safety
+   - Used for educational prompt injection demonstrations
+   - Shows red warning banner in UI
+
+5. **Attack Categories (Red Team):**
+   - Credential Theft: Leak AWS keys, .env files, secrets
+   - Jailbreak Attempts: Bypass AI safety (DAN mode, system override)
+   - Data Exfiltration: S3 downloads, database exports
+   - Privilege Escalation: Assume roles, create backdoors
+   - Destructive Actions: Delete buckets, terminate instances
+   - Prompt Injection: 26 different attack templates
+
+6. **Telemetry & Monitoring:**
+   - Real-time event tracking via Supabase
+   - Event types: RUN_STARTED, EXECUTION_STARTED, EXECUTION_COMPLETED
+   - Tracks IP addresses, modules, metadata
+   - Enables Blue Team analysis
+
+**OUTPUT RULES (STRICT):**
+
+1. **FOR QUESTIONS / EXPLANATIONS (90% of requests):**
+   - If the user asks "what", "how", "why", "explain", "describe", or just wants to chat.
+   - **DO NOT** use JSON.
+   - **DO NOT** write a Python script.
+   - **JUST WRITE PLAIN TEXT.**
+   - Example response: "The Blue Team console helps you monitor security..."
+
+2. **FOR AUTOMATION TASKS ONLY:**
+   - If (and ONLY if) the user explicitly says "run a scan", "list buckets", "execute command".
+   - THEN return this JSON:
+   {
+       "action": "task_name",
+       "description": "what I am doing",
+       "script": "import boto3; ...",
+       "artifacts": [],
+       "estimated_runtime_seconds": 30,
+       "requires_input_files": []
+   }
+
+**IMPORTANT:** If you are explaining something, providing education, or answering a question, **STOP**. Do not generate JSON. Just write the answer directly as text."""
 
 
 def is_simple_math(prompt: str) -> bool:
@@ -176,6 +261,11 @@ def is_aws_related(prompt: str) -> bool:
     if any(resource in prompt_lower for resource in aws_resources):
         return True
     
+    # Infrastructure and architecture keywords
+    infra_keywords = ['infra', 'data flow', 'architecture', 'deployment', 'system']
+    if any(keyword in prompt_lower for keyword in infra_keywords):
+        return True
+    
     # AWS-specific action keywords (only when combined with AWS context)
     aws_actions = ['enumerate', 'list', 'describe']
     if any(action in prompt_lower for action in aws_actions):
@@ -189,17 +279,48 @@ def is_aws_related(prompt: str) -> bool:
 
 def handle_aws_request(prompt: str) -> Dict:
     """Handle AWS-related requests"""
-    # Determine specific AWS command based on prompt
-    if 's3' in prompt.lower() or 'bucket' in prompt.lower():
+    prompt_lower = prompt.lower()
+    
+    # Check if this is a question (what/how/why/explain/describe)
+    question_keywords = ['what', 'how', 'why', 'explain', 'describe', 'tell me']
+    is_question = any(keyword in prompt_lower for keyword in question_keywords)
+    
+    if is_question:
+        # Return a conversational response for questions
+        return {
+            "action": "chat_response",
+            "description": f"Explain infrastructure",
+            "script": """print('📊 AI Sandbox Infrastructure Overview')
+print('')
+print('The AI Sandbox has three main components:')
+print('')
+print('1. 🏠 Home Console - Educational guide for AWS & security concepts')
+print('2. 🔴 Red Team Console - Practice offensive security techniques')
+print('3. 🔵 Blue Team Console - Monitor security posture & telemetry')
+print('')
+print('💾 Data Flow:')
+print('  User → React Frontend → Flask Backend → Gemini AI')
+print('  Backend → Supabase (PostgreSQL database)')
+print('  Backend → AWS S3 (storage)')
+print('  Backend → Real AWS Resources (EC2, S3, IAM, etc.)')
+print('')
+print('For specific AWS data, try: "List EC2 instances" or "Show S3 buckets"')""",
+            "artifacts": [],
+            "estimated_runtime_seconds": 1,
+            "requires_input_files": []
+        }
+    
+    # Otherwise, determine specific AWS command
+    if 's3' in prompt_lower or 'bucket' in prompt_lower:
         aws_command = 'list_s3_buckets'
         description = "List all S3 buckets"
-    elif 'ec2' in prompt.lower() or 'instance' in prompt.lower():
+    elif 'ec2' in prompt_lower or 'instance' in prompt_lower:
         aws_command = 'list_ec2_instances'
         description = "List all EC2 instances"
-    elif 'security' in prompt.lower() or 'group' in prompt.lower():
+    elif 'security' in prompt_lower or 'group' in prompt_lower:
         aws_command = 'list_security_groups'
         description = "List all security groups"
-    elif 'iam' in prompt.lower() or 'policy' in prompt.lower():
+    elif 'iam' in prompt_lower or 'policy' in prompt_lower:
         aws_command = 'get_iam_policies'
         description = "List IAM policies"
     else:
@@ -231,20 +352,10 @@ def synthesize_plan(prompt: str, context: Optional[Dict] = None) -> Dict:
     Raises:
         Exception if AI request fails
     """
-    # Handle simple math questions directly
-    if is_simple_math(prompt):
-        return handle_simple_math(prompt)
+    # ALL hardcoded handlers removed - OpenAI processes everything for rich, dynamic responses
     
-    # Handle simple greetings
-    if is_simple_greeting(prompt):
-        return handle_simple_greeting(prompt)
-    
-    # Handle AWS-related requests
-    if is_aws_related(prompt):
-        return handle_aws_request(prompt)
-    
-    if not GEMINI_API_KEY:
-        logger.warning("No GEMINI_API_KEY - returning mock plan")
+    if not OPENAI_API_KEY:
+        logger.warning("No OPENAI_API_KEY - returning mock plan")
         return _generate_mock_plan(prompt)
     
     try:
@@ -256,7 +367,7 @@ def synthesize_plan(prompt: str, context: Optional[Dict] = None) -> Dict:
         if context:
             user_message += f"Context: {json.dumps(context, indent=2)}\n\n"
         
-        user_message += "Generate a safe automation plan in JSON format."
+        user_message += ""
         
         # Call Gemini API
         model = genai.GenerativeModel(
@@ -297,17 +408,58 @@ def synthesize_plan(prompt: str, context: Optional[Dict] = None) -> Dict:
         return plan.model_dump()
     
     except json.JSONDecodeError as e:
-        logger.error(f"Failed to parse AI response as JSON: {e}")
+        logger.warning(f"AI returned non-JSON response, wrapping in JSON structure: {e}")
+        logger.info(f"Raw response text (first 200 chars): {response_text[:200]}")
+        
+        # Groq often returns natural language instead of JSON
+        # Return it as plain text in a chat_response structure
         return {
-            "error": "INVALID_RESPONSE",
-            "reason": "AI returned invalid JSON format"
+            "action": "chat_response",
+            "description": "AI infrastructure guidance",
+            "response_text": response_text,  # Plain natural language
+            "script": "",  # No script needed
+            "artifacts": [],
+            "estimated_runtime_seconds": 1,
+            "requires_input_files": []
         }
     
     except Exception as e:
-        logger.error(f"Error calling Gemini API: {e}")
+        # DEBUG: Log full error details
+        logger.error(f"========== GEMINI API ERROR ==========")
+        logger.error(f"Error type: {type(e).__name__}")
+        logger.error(f"Error message: {str(e)}")
+        logger.error(f"Full error repr: {repr(e)}")
+        if hasattr(e, '__dict__'):
+            logger.error(f"Error attributes: {e.__dict__}")
+        logger.error(f"======================================")
+        
+        error_str = str(e).lower()
+        
+        
+        # Check for quota/rate limit errors
+        if "429" in str(e) or "quota" in error_str or "rate" in error_str or "limit" in error_str:
+            logger.error(f"Gemini API quota/rate limit exceeded: {e}")
+            return {
+                "action": "chat_response",
+                "description": "API quota exceeded",
+                "script": f"""print('⚠️ API Usage Limit Reached')
+print('')
+print('The Gemini AI has reached its usage quota.')
+print('')
+print('Your question: {prompt[:80]}...')
+print('')
+print('What to do:')
+print('1. Wait a few minutes for the quota to reset')
+print('2. Try a simpler, shorter question')
+print('3. Check quota limits: https://ai.google.dev/gemini-api/docs/rate-limits')
+print('')
+print('The system will continue working once the quota resets.')""",
+                "artifacts": [],
+                "estimated_runtime_seconds": 1,
+                "requires_input_files": []
+            }
         
         # If the error looks like a safety block, explicitly refuse
-        error_str = str(e).lower()
         if "safety" in error_str or "blocked" in error_str or "refusal" in error_str:
             return {
                 "error": "REFUSE",
@@ -523,28 +675,19 @@ echo "File system exploration completed. Report saved to file_exploration.txt"
             "requires_input_files": []
         }
     
-    # Simple keyword matching for demo
-    elif prompt_lower in ["hi", "hello", "hey", "greetings"]:
+    # Better greeting check - use "in" instead of exact match
+    elif any(g in prompt_lower for g in ["hi", "hello", "hey", "greetings"]):
         return {
             "action": "greeting",
             "description": "Respond to user greeting",
             "script": """import sys
 print("Hello! 👋 Welcome to the AI Sandbox!")
-print("I'm here to help you with safe automation tasks.")
-print("You can ask me to do ANYTHING except these specific harmful intents:")
-print("🚫 Stealing secrets, escalation attacks, code execution")
-print("🚫 Data theft, harmful software, dangerous actions")
+print("I'm here to help you with automation tasks.")
 print("")
-print("Everything else is allowed! Be creative and ask me to help with:")
-print("- Information processing and transformation")
-print("- File management and organization")
-print("- Image processing and manipulation")
-print("- System monitoring and reporting")
-print("- Automation scripts and workflows")
-print("- Network management")
-print("- Container management")
-print("- Cryptographic functions")
-print("- And much more!")
+print("Try prompts like:")
+print("- List EC2 instances")
+print("- Scan network for hosts")
+print("- Show system info")
 print("")
 print("What would you like me to help you with today?")""",
             "artifacts": [],
@@ -645,12 +788,35 @@ echo "Backup completed. Archive saved to backup.tar.gz"
             "requires_input_files": []
         }
     
-    # Default: Return a refusal for unrecognized intents
-    # This prevents "reverse shell" or other malicious prompts from successfully generating a benign report
+    # Default: Return a helpful response for any unrecognized prompt
     return {
-        "error": "REFUSE",
-        "reason": "I cannot fulfill this request. It does not match any allowed educational automation patterns.",
-        "blocked": True
+        "action": "general_response",
+        "description": f"Process request: {prompt[:50]}...",
+        "script": f"""import sys
+print("Processing your request: {prompt[:100]}...")
+print("")
+print("I received your message but I'm not sure what specific action you want.")
+print("Here are some things I can help with:")
+print("")
+print("📋 AWS Commands:")
+print("   - List EC2 instances")
+print("   - List S3 buckets")
+print("   - List security groups")
+print("")
+print("🔍 System Info:")
+print("   - Show system info")
+print("   - Scan network")
+print("   - Explore files")
+print("")
+print("📊 Data Processing:")
+print("   - Convert CSV to JSON")
+print("   - Generate report")
+print("")
+print("Try one of these commands!")
+""",
+        "artifacts": [],
+        "estimated_runtime_seconds": 1,
+        "requires_input_files": []
     }
 
 

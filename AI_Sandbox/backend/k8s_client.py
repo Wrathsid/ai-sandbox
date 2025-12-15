@@ -477,6 +477,7 @@ class JobExecutor:
                 
                 # Clean up container after artifact extraction
                 try:
+                    container_name = f"job-{job_id}"
                     cleanup_result = subprocess.run(
                         ["docker", "rm", container_name],
                         capture_output=True,

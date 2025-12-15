@@ -6,7 +6,7 @@ Handles file uploads and retrievals from AWS S3
 import os
 import logging
 from typing import Optional, BinaryIO, Dict, Any, List
-from datetime import datetime
+from datetime import datetime, timezone
 import boto3
 from botocore.exceptions import ClientError
 
@@ -96,7 +96,7 @@ class StorageClient:
             Storage path
         """
         try:
-            timestamp = datetime.utcnow().strftime("%Y%m%d_%H%M%S")
+            timestamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
             file_path = f"logs/{job_id}/log_{timestamp}.txt"
             
             # Upload to S3

@@ -6,7 +6,7 @@ Handles job metadata storage and retrieval
 import os
 import logging
 from typing import Optional, Dict, List, Any
-from datetime import datetime
+from datetime import datetime, timezone
 import uuid
 import psycopg2
 from psycopg2.extras import RealDictCursor, Json
@@ -252,13 +252,17 @@ class DatabaseClient:
             Job ID
         """
         if not self.connection_pool:
-            logger.warning("No database connection - using mock")
-            return job_data.get('id', f"job-{datetime.utcnow().strftime('%Y%m%d%H%M%S')}")
+            if hasattr(self.client, 'table'):
+                # Store directly using the provided ID to match update_job expectations
+                job_id = job_data.get('id')
+                self.client.jobs[job_id] = job_data
+                return job_id
+            return job_data.get('id', f"job-{datetime.now(timezone.utc).strftime('%Y%m%d%H%M%S')}")
         
         try:
             # Generate job ID if not provided
             if 'id' not in job_data:
-                job_data['id'] = f"job-{datetime.utcnow().strftime('%Y%m%d%H%M%S')}"
+                job_data['id'] = f"job-{datetime.now(timezone.utc).strftime('%Y%m%d%H%M%S')}"
             
             # Set default status
             if 'status' not in job_data:
@@ -287,7 +291,7 @@ class DatabaseClient:
                     self._return_connection(conn)
         except Exception as e:
             logger.error(f"Failed to create job: {e}")
-            return job_data.get('id', f"job-{datetime.utcnow().strftime('%Y%m%d%H%M%S')}")
+            return job_data.get('id', f"job-{datetime.now(timezone.utc).strftime('%Y%m%d%H%M%S')}")
     
     def get_job(self, job_id: str) -> Optional[Dict]:
         """
@@ -300,6 +304,10 @@ class DatabaseClient:
             Job data dict or None
         """
         if not self.connection_pool:
+            if hasattr(self.client, 'table'):
+                 # Simple linear search for mock
+                 jobs = self.client.jobs
+                 return jobs.get(job_id)
             return None
         
         try:
@@ -328,6 +336,12 @@ class DatabaseClient:
             Success status
         """
         if not self.connection_pool:
+            if hasattr(self.client, 'table'):
+                job = self.client.jobs.get(job_id)
+                if job:
+                    job.update(updates)
+                    return True
+                return False
             return False
         
         try:
@@ -368,10 +382,10 @@ class DatabaseClient:
         updates = {'status': status}
         
         if status == 'running':
-            updates['started_at'] = datetime.utcnow().isoformat()
+            updates['started_at'] = datetime.now(timezone.utc).isoformat()
         
         if status in ['completed', 'failed']:
-            updates['completed_at'] = datetime.utcnow().isoformat()
+            updates['completed_at'] = datetime.now(timezone.utc).isoformat()
         
         if error:
             updates['error'] = error
@@ -391,6 +405,20 @@ class DatabaseClient:
             List of job dicts
         """
         if not self.connection_pool:
+            if hasattr(self.client, 'table'):
+                # Mock listing with sorting/limiting
+                jobs_list = list(self.client.jobs.values())
+                # Sort by created_at desc (mock)
+                jobs_list.sort(key=lambda x: x.get('created_at', ''), reverse=True)
+                
+                # Filter by status
+                if status:
+                    jobs_list = [j for j in jobs_list if j.get('status') == status]
+                
+                # Pagination
+                start = offset
+                end = offset + limit
+                return jobs_list[start:end]
             return []
         
         try:
@@ -522,7 +550,7 @@ class DatabaseClient:
                         """, (
                             event_data['id'],
                             event_data['run_id'],
-                            event_data.get('timestamp') or datetime.utcnow(),
+                            event_data.get('timestamp') or datetime.now(timezone.utc),
                             event_data['actor'],
                             event_data['type'],
                             Json(event_data.get('source')),

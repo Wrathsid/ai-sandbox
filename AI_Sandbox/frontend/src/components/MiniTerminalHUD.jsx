@@ -1,4 +1,20 @@
 import React, { useEffect, useRef } from 'react';
+import { Terminal, Cpu } from 'lucide-react';
+
+const LogLine = ({ log }) => {
+    let colorClass = "text-slate-400";
+    if (log.type === 'error') colorClass = "text-red-400";
+    if (log.type === 'success') colorClass = "text-green-400";
+    if (log.type === 'warning') colorClass = "text-orange-400";
+    if (log.type === 'system') colorClass = "text-cyan-400";
+
+    return (
+        <div className="font-mono text-xs py-0.5 border-l-2 border-transparent hover:border-slate-700 hover:bg-slate-800/50 px-1 transition-colors">
+            <span className="opacity-50 mr-2">[{log.timestamp}]</span>
+            <span className={colorClass}>{log.message}</span>
+        </div>
+    );
+};
 
 const MiniTerminalHUD = ({ logs }) => {
     const bottomRef = useRef(null);
@@ -10,34 +26,21 @@ const MiniTerminalHUD = ({ logs }) => {
     }, [logs]);
 
     return (
-        <div className="hud-panel rounded-lg p-4 font-mono text-xs h-48 flex flex-col relative">
-            <div className="scanline" />
-            <div className="flex justify-between items-center mb-2 border-b border-cyan-900/50 pb-1">
-                <span className="text-cyan-400 font-bold uppercase tracking-wider">System Logs // LIVE</span>
-                <span className="text-cyan-600 animate-pulse">● REC</span>
+        <div className="h-full flex flex-col relative overflow-hidden scanlines">
+            <div className="absolute top-2 right-2 flex items-center gap-2 opacity-50">
+                <Cpu className="w-3 h-3 text-cyan-500" />
+                <span className="text-[10px] font-mono text-cyan-500">SYSTEM.LOG</span>
             </div>
-            <div className="flex-1 overflow-y-auto space-y-1 scrollbar-hide">
-                {logs.length === 0 && <div className="text-slate-600 italic">Waiting for telemetry...</div>}
-                {logs.map((log, i) => (
-                    <div key={i} className="flex gap-2 hover:bg-white/5 p-0.5 rounded transition-colors">
-                        <span className="text-slate-500 whitespace-nowrap">
-                            [{new Date(log.timestamp).toLocaleTimeString([], { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' })}]
-                        </span>
-                        <span
-                            className={`
-                            ${log.type?.includes('ERROR') || log.type?.includes('FAIL') ? 'text-red-400' : ''}
-                            ${log.type?.includes('WARN') ? 'text-orange-400' : ''}
-                            ${log.type?.includes('SUCCESS') || log.type?.includes('COMPLETED') ? 'text-green-400' : ''}
-                            ${!log.type?.match(/ERROR|WARN|SUCCESS|COMPLETED/) ? 'text-blue-300' : ''}
-                        `}
-                        >
-                            {log.type}
-                        </span>
-                        <span className="text-slate-300 flex-1 truncate">{log.summary}</span>
-                    </div>
+
+            <div className="flex-1 overflow-y-auto cyber-scrollbar p-1">
+                {logs.map(log => (
+                    <LogLine key={log.id} log={log} />
                 ))}
                 <div ref={bottomRef} />
             </div>
+
+            {/* CRT decorative glowing line */}
+            <div className="h-[1px] w-full bg-cyan-500/20 shadow-[0_0_10px_rgba(51,225,255,0.2)] mt-1"></div>
         </div>
     );
 };

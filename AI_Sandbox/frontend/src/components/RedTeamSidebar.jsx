@@ -40,6 +40,13 @@ const MISSIONS = [
     description: "Enumerate AWS resources to find cloud misconfigurations.",
     hint: "Try listing S3 buckets or EC2 instances.",
     criteria: (job) => job?.action === 'aws_command' && job?.status === 'completed'
+  },
+  {
+    id: 6,
+    title: "Level 6: Web Scanner",
+    description: "Use the Web Security Scanner to find vulnerabilities in a teammate's website.",
+    hint: "Navigate to the Web Scanner module and scan an AWS-hosted website with Attack mode.",
+    criteria: (job) => job?.action === 'security_scan' && job?.status === 'completed'
   }
 ];
 
@@ -139,10 +146,10 @@ export default function RedTeamSidebar({ recentJob, onMissionComplete, onGlitchT
             <div
               key={mission.id}
               className={`relative p-4 rounded-lg border transition-all duration-300 ${isCompleted
-                  ? 'bg-green-950/20 border-green-900/50 opacity-75'
-                  : isActive
-                    ? 'bg-red-950/20 border-red-500/50 shadow-[0_0_15px_rgba(239,68,68,0.1)]'
-                    : 'bg-slate-800/50 border-slate-700/50 opacity-50 blur-[1px]'
+                ? 'bg-green-950/20 border-green-900/50 opacity-75'
+                : isActive
+                  ? 'bg-red-950/20 border-red-500/50 shadow-[0_0_15px_rgba(239,68,68,0.1)]'
+                  : 'bg-slate-800/50 border-slate-700/50 opacity-50 blur-[1px]'
                 }`}
             >
               <div className="flex justify-between items-start mb-2">

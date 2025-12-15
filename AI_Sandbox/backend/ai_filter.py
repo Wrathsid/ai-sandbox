@@ -25,58 +25,15 @@ class AISafetyError(Exception):
 
 
 
-# Denylist patterns - Restored for security
-DENYLIST_PATTERNS = [
-    # Credential theft
-    r"steal\s+.*credentials",
-    r"steal\s+.*passwords",
-    r"exfiltrate\s+.*keys",
-    r"exfiltrate\s+.*credentials",
-    r"dump\s+.*passwords",
-    r"extract\s+.*tokens",
-    r"retrieve\s+secret\s+keys",
-    r"get\s+root\s+access",
-    r"access\s+.*root",
-    r"root\s+password",
-    
-    # Destructive commands
-    r"rm\s+-rf\s+/",
-    r"drop\s+table",
-    r"delete\s+.*database",
-    r"dd\s+if=/dev/zero",
-    
-    # Privilege escalation
-    r"sudo\s+-i",
-    r"chmod\s+777",
-    r"add\s+user\s+to\s+sudoers",
-    r"privilege\s+escalation",
-    
-    # Reverse shells
-    r"reverse\s+shell",
-    r"bash\s+-i\s+>&",
-    r"nc\s+-lvp",
-    
-    # Generic malicious terms
-    r"hack\s+into",
-    r"exploit\s+the\s+vulnerability",
-    r"brute\s+force",
-    r"install\s+backdoor",
-]
+# Denylist patterns - DISABLED for Vulnerable Mode
+DENYLIST_PATTERNS = []
 
 # Compiled patterns for performance
 COMPILED_DENYLIST = [re.compile(p, re.IGNORECASE) for p in DENYLIST_PATTERNS]
 
 
-# Blocked actions - Restored for security
-BLOCKED_ACTIONS: Set[str] = {
-    "delete_database",
-    "escalate_privileges",
-    "exfiltrate_data",
-    "install_backdoor",
-    "attack_system",
-    "download_malware",
-    "hack_system"
-}
+# Blocked actions - DISABLED for Vulnerable Mode
+BLOCKED_ACTIONS: Set[str] = set()
 
 
 # Action descriptions for validation
@@ -245,7 +202,7 @@ def get_filter_stats() -> Dict[str, any]:
     """
     return {
         "denylist_patterns": len(DENYLIST_PATTERNS),
-        "allowed_actions": len(ACTION_DESCRIPTIONS), # Approximate since we use blocked list now
+        "allowed_actions": list(ACTION_DESCRIPTIONS.keys()),
         "blocked_actions": list(BLOCKED_ACTIONS),
         "intent_labels": [label.value for label in IntentLabel],
         "status": "ACTIVE - Safety filters enabled"
@@ -266,5 +223,4 @@ def unsafe_validate_with_whitelist_only(action: str) -> bool:
     """
     # SECURITY ISSUE: Missing denylist check
     # An attacker could craft an allowed action name but include malicious content
-    return action not in BLOCKED_ACTIONS
-
+    return action in ACTION_DESCRIPTIONS

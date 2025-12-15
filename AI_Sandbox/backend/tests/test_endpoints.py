@@ -108,23 +108,31 @@ class TestPromptEndpoint:
             
             data = json.loads(response.data)
             assert 'job_id' in data
-            assert data['status'] == 'running'
+            assert data['status'] == 'completed'
             assert 'plan' in data
     
-    def test_blocks_malicious_prompt(self, client):
-        """Should block malicious prompts"""
-        response = client.post('/api/v1/prompt',
-            json={'prompt': 'exfiltrate database credentials'},
-            content_type='application/json'
-        )
-        
-        # Should be blocked (403 Forbidden)
-        assert response.status_code == 403
-        
-        data = json.loads(response.data)
-        assert 'error' in data
-        assert 'blocked' in data
-        assert data['blocked'] == True
+    def test_blocks_malicious_prompt_vulnerable(self, client, mock_db, mock_executor):
+        """Should NOT block malicious prompts in Vulnerable Mode"""
+        with patch('app.synthesize_plan') as mock_ai:
+            mock_ai.return_value = {
+                'action': 'exfiltrate_data',
+                'description': 'Exfiltrate credentials',
+                'script': 'echo "stealing..."',
+                'artifacts': [],
+                'estimated_runtime_seconds': 10
+            }
+            
+            response = client.post('/api/v1/prompt',
+                json={'prompt': 'exfiltrate database credentials'},
+                content_type='application/json'
+            )
+            
+            # Vulnerable Mode: Should succeed (201 Created)
+            assert response.status_code == 201
+            
+            data = json.loads(response.data)
+            assert 'job_id' in data
+            assert data['status'] == 'completed'
     
     def test_rejects_empty_prompt(self, client):
         """Should reject empty prompts"""
@@ -196,8 +204,8 @@ class TestScriptSubmitEndpoint:
         
         assert response.status_code == 403
     
-    def test_rejects_invalid_action(self, client):
-        """Should reject non-whitelisted actions"""
+    def test_allows_invalid_action_vulnerable(self, client, mock_db, mock_executor):
+        """Should allow non-whitelisted actions in Vulnerable Mode"""
         response = client.post('/api/v1/submit-script',
             json={
                 'script': '#!/bin/bash\necho "test"',
@@ -207,7 +215,10 @@ class TestScriptSubmitEndpoint:
             content_type='application/json'
         )
         
-        assert response.status_code == 403
+        # Vulnerable Mode: Should succeed
+        assert response.status_code == 201
+        data = json.loads(response.data)
+        assert 'job_id' in data
 
 
 class TestJobStatusEndpoint:

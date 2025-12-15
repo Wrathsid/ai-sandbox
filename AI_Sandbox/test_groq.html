@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Groq AI Test - Direct Backend Call</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: #fff;
+            padding: 40px;
+            margin: 0;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+        h1 {
+            text-align: center;
+            margin-bottom: 10px;
+        }
+        .subtitle {
+            text-align: center;
+            opacity: 0.8;
+            margin-bottom: 30px;
+        }
+        textarea {
+            width: 100%;
+            min-height: 100px;
+            padding: 15px;
+            border-radius: 10px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            background: rgba(255, 255, 255, 0.9);
+            color: #333;
+            font-size: 16px;
+            font-family: inherit;
+            resize: vertical;
+        }
+        button {
+            width: 100%;
+            padding: 15px;
+            margin-top: 20px;
+            border: none;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+        }
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+        .response {
+            margin-top: 30px;
+            padding: 20px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            border-left: 4px solid #667eea;
+            white-space: pre-wrap;
+            font-family: 'Courier New', monospace;
+            display: none;
+        }
+        .response.show {
+            display: block;
+        }
+        .loading {
+            text-align: center;
+            padding: 20px;
+            font-size: 18px;
+        }
+        .error {
+            color: #ff6b6b;
+            border-left-color: #ff6b6b;
+        }
+        .success {
+            color: #51cf66;
+            border-left-color: #51cf66;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🤖 Groq AI Infrastructure Guide</h1>
+        <p class="subtitle">Direct Backend API Test</p>
+        
+        <textarea id="promptInput" placeholder="Ask about the AI Sandbox infrastructure, security layers, AWS architecture, or anything else...">Explain the overall infrastructure and security architecture of this AI Sandbox platform</textarea>
+        
+        <button onclick="askAI()" id="askButton">Ask AI Guide</button>
+        
+        <div id="response" class="response"></div>
+    </div>
+
+    <script>
+        async function askAI() {
+            const prompt = document.getElementById('promptInput').value;
+            const button = document.getElementById('askButton');
+            const responseDiv = document.getElementById('response');
+            
+            if (!prompt.trim()) {
+                alert('Please enter a question!');
+                return;
+            }
+            
+            // Disable button and show loading
+            button.disabled = true;
+            button.textContent = '🤔 Thinking...';
+            responseDiv.className = 'response show';
+            responseDiv.textContent = '⏳ Calling Groq AI...';
+            
+            try {
+                const response = await fetch('http://localhost:5000/api/v1/prompt', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ prompt: prompt })
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const data = await response.json();
+                console.log('Response data:', data);
+                
+                // Extract the AI's response
+                let aiResponse = '';
+                if (data.output) {
+                    aiResponse = data.output;
+                } else if (data.script) {
+                    // If there's a script, it might have the response in print statements
+                    aiResponse = data.description || data.script;
+                } else {
+                    aiResponse = JSON.stringify(data, null, 2);
+                }
+                
+                responseDiv.className = 'response show success';
+                responseDiv.textContent = '✅ Groq AI Response:\n\n' + aiResponse;
+                
+            } catch (error) {
+                console.error('Error:', error);
+                responseDiv.className = 'response show error';
+                responseDiv.textContent = '❌ Error: ' + error.message + '\n\nMake sure the backend is running on http://localhost:5000';
+            } finally {
+                button.disabled = false;
+                button.textContent = 'Ask AI Guide';
+            }
+        }
+        
+        // Allow Enter to submit (with Shift+Enter for new lines)
+        document.getElementById('promptInput').addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                askAI();
+            }
+        });
+    </script>
+</body>
+</html>

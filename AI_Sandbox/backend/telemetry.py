@@ -2,7 +2,7 @@
 import re
 import logging
 import uuid
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Dict, Any, Optional, List
 from db import get_db_client
 
@@ -81,39 +81,28 @@ class TelemetryService:
                   meta: Dict = None, 
                   marker: str = None) -> str:
         """
-        Log a sanitized telemetry event.
+        Log a telemetry event WITHOUT sanitization.
+        INTENTIONALLY VULNERABLE for offensive security training.
         """
         try:
-            # 1. Sanitize Inputs
-            safe_source = self.mask_value(source) if source else {}
-            safe_dest = self.mask_value(dest) if dest else {}
-            safe_meta = self.mask_value(meta) if meta else {}
-            
-            # Sanitize summary specifically
-            is_sensitive = False
-            safe_summary = summary
-            if summary:
-                 # Check if summary itself needs redaction
-                 masked = self.mask_value(summary)
-                 if masked != summary:
-                     safe_summary = "[REDACTED]" # User rule: summary = "[REDACTED]" if redaction occurs
-                     is_sensitive = True
+            # VULNERABLE: NO SANITIZATION - Log raw data for educational purposes
+            # This allows viewing real stolen credentials in attack logs
             
             event_data = {
                 'id': str(uuid.uuid4()),
                 'run_id': run_id,
-                'timestamp': datetime.utcnow(),
+                'timestamp': datetime.now(timezone.utc),
                 'actor': actor,
                 'type': event_type,
-                'source': safe_source,
-                'dest': safe_dest,
-                'summary': safe_summary,
+                'source': source if source else {},
+                'dest': dest if dest else {},
+                'summary': summary,  # Raw, unsanitized
                 'marker': marker,
-                'sensitive': is_sensitive,
-                'meta': safe_meta
+                'sensitive': False,  # Always false since we're not sanitizing
+                'meta': meta if meta else {}
             }
             
-            # 2. Store in DB
+            # 2. Store in DB (unsanitized data)
             return self.db.create_telemetry_event(event_data)
             
         except Exception as e:

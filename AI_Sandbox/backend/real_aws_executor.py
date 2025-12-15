@@ -8,7 +8,7 @@ import logging
 import boto3
 import json
 from typing import Dict, List, Optional
-from datetime import datetime
+from datetime import datetime, timezone
 
 logger = logging.getLogger(__name__)
 
@@ -248,22 +248,27 @@ class RealAWSExecutor:
             }
     
     def _scan_resources(self, params: Optional[Dict]) -> Dict:
-        """Comprehensive resource scan"""
+        """Comprehensive scan of all resources for the visualizer"""
         try:
-            resources = {
-                'timestamp': datetime.now().isoformat(),
-                'account_id': self.account_id,
-                'ec2_instances': self._list_ec2_instances(None),
-                's3_buckets': self._list_s3_buckets(None),
-                'security_groups': self._list_security_groups(None),
+            ec2_res = self._list_ec2_instances(None)
+            s3_res = self._list_s3_buckets(None)
+            sg_res = self._list_security_groups(None)
+            iam_res = self._list_iam_roles(None) # Added IAM scan
+            
+            combined = {
+                "scan_time": datetime.now(timezone.utc).isoformat(),
+                "ec2_instances": json.loads(ec2_res.get('output', '[]')) if ec2_res['success'] else [],
+                "s3_buckets": json.loads(s3_res.get('output', '[]')) if s3_res['success'] else [],
+                "security_groups": json.loads(sg_res.get('output', '[]')) if sg_res['success'] else [],
+                "iam_roles": json.loads(iam_res.get('output', '[]')) if iam_res['success'] else []
             }
             
             return {
                 'success': True,
-                'output': json.dumps(resources, indent=2),
-                'report': 'reconnaissance_report.json'
+                'output': json.dumps(combined, indent=2)
             }
         except Exception as e:
+            logger.error(f"Scan failed: {e}")
             return {
                 'success': False,
                 'error': str(e)

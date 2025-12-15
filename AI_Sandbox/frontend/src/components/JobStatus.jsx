@@ -1,43 +1,14 @@
 import React, { useState, useEffect, useCallback, memo } from 'react';
 import axios from 'axios';
-
-// --- SVG Icons ---
-const Icons = {
-  checkCircle: (props) => (
-    <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" /><polyline points="22 4 12 14.01 9 11.01" />
-    </svg>
-  ),
-  xCircle: (props) => (
-    <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <circle cx="12" cy="12" r="10" /><path d="m15 9-6 6" /><path d="m9 9 6 6" />
-    </svg>
-  ),
-  clock: (props) => (
-    <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" />
-    </svg>
-  ),
-  refresh: (props) => (
-    <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
-      <path d="M21 3v5h-5" />
-      <path d="M3 12a9 9 0 0 1 9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
-      <path d="M3 21v-5h5" />
-    </svg>
-  ),
-  loader: (props) => (
-    <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M21 12a9 9 0 1 1-6.219-8.56" />
-    </svg>
-  ),
-  file: (props) => (
-    <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z" />
-      <polyline points="14 2 14 8 20 8" />
-    </svg>
-  )
-};
+import {
+  CheckCircle2,
+  XCircle,
+  Loader2,
+  Clock,
+  RefreshCw,
+  FileText,
+  Shield
+} from 'lucide-react';
 
 const JobStatus = memo(function JobStatus({ job, onRefresh, onGenerateDefense }) {
   const [logs, setLogs] = useState('');
@@ -78,10 +49,10 @@ const JobStatus = memo(function JobStatus({ job, onRefresh, onGenerateDefense })
 
   const getStatusInfo = (status) => {
     switch (status) {
-      case 'completed': return { color: 'bg-green-500', icon: <Icons.checkCircle className="w-6 h-6 text-green-400" />, textColor: 'text-green-300' };
-      case 'failed': return { color: 'bg-red-500', icon: <Icons.xCircle className="w-6 h-6 text-red-400" />, textColor: 'text-red-300' };
-      case 'running': return { color: 'bg-blue-500', icon: <Icons.loader className="w-6 h-6 text-blue-400 animate-spin" />, textColor: 'text-blue-300' };
-      default: return { color: 'bg-yellow-500', icon: <Icons.clock className="w-6 h-6 text-yellow-400" />, textColor: 'text-yellow-300' };
+      case 'completed': return { color: 'bg-green-500', icon: <CheckCircle2 className="w-6 h-6 text-green-400" />, textColor: 'text-green-300' };
+      case 'failed': return { color: 'bg-red-500', icon: <XCircle className="w-6 h-6 text-red-400" />, textColor: 'text-red-300' };
+      case 'running': return { color: 'bg-blue-500', icon: <Loader2 className="w-6 h-6 text-blue-400 animate-spin" />, textColor: 'text-blue-300' };
+      default: return { color: 'bg-yellow-500', icon: <Clock className="w-6 h-6 text-yellow-400" />, textColor: 'text-yellow-300' };
     }
   };
   const statusInfo = getStatusInfo(job.status);
@@ -97,11 +68,12 @@ const JobStatus = memo(function JobStatus({ job, onRefresh, onGenerateDefense })
           </label>
           {job.status === 'completed' && job.metadata?.intent !== 'defense' && (
             <button onClick={() => onGenerateDefense(job)} className="p-2 bg-blue-600/20 hover:bg-blue-600/40 border border-blue-500/50 rounded-lg transition-colors flex items-center space-x-2 text-sm px-3 text-blue-300">
-              <span>🛡️ Generate Defense</span>
+              <Shield className="w-4 h-4" />
+              <span>Generate Defense</span>
             </button>
           )}
           <button onClick={() => { onRefresh(); fetchLogs(); }} className="p-2 bg-slate-700/50 hover:bg-slate-700 rounded-lg transition-colors flex items-center space-x-2 text-sm px-3">
-            <Icons.refresh className="w-4 h-4" />
+            <RefreshCw className="w-4 h-4" />
             <span>Refresh</span>
           </button>
         </div>
@@ -153,7 +125,7 @@ const JobStatus = memo(function JobStatus({ job, onRefresh, onGenerateDefense })
             <div className="flex flex-wrap gap-2">
               {job.artifacts.map((artifact, index) => (
                 <a key={index} href={`/api/v1/artifacts/${job.job_id}/${artifact}`} target="_blank" rel="noopener noreferrer" className="flex items-center space-x-2 px-4 py-2 bg-slate-700 hover:bg-slate-600 rounded-md text-sm transition-colors">
-                  <Icons.file className="w-4 h-4" /><span>{artifact}</span>
+                  <FileText className="w-4 h-4" /><span>{artifact}</span>
                 </a>
               ))}
             </div>
