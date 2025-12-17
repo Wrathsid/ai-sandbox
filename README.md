@@ -29,9 +29,28 @@ This repository contains a complete cloud deployment setup for an AI Sandbox app
 
 ## Quick Start
 
-See the [AI_Sandbox README](AI_Sandbox/README.md) for detailed setup instructions.
+### 🔐 Security Setup (IMPORTANT - Do This First!)
 
-For complete deployment instructions, see [COMPLETE_DEPLOYMENT_GUIDE.md](COMPLETE_DEPLOYMENT_GUIDE.md).
+**Before running this application, you must configure environment variables:**
+
+1. **Create `.env` file**:
+   ```powershell
+   cd AI_Sandbox/backend
+   Copy-Item .env.example .env
+   notepad .env  # Add your actual credentials
+   ```
+
+2. **Get AWS credentials**: See [SECURITY_SETUP.md](SECURITY_SETUP.md) for instructions on:
+   - Creating a new IAM user with proper permissions
+   - Rotating compromised credentials
+   - Setting up environment variables securely
+
+3. **Never commit credentials**: The `.env` file is gitignored. Never commit actual credentials to version control.
+
+For complete setup instructions, see:
+- [**SECURITY_SETUP.md**](SECURITY_SETUP.md) - **READ THIS FIRST!**
+- [AI_Sandbox README](AI_Sandbox/README.md) - Application setup
+- [COMPLETE_DEPLOYMENT_GUIDE.md](COMPLETE_DEPLOYMENT_GUIDE.md) - Full deployment
 
 ## Documentation
 
