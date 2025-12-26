@@ -1,0 +1,111 @@
+Backend API Test Results for dev-ai-sandbox-alb-941291788.ap-southeast-1.elb.amazonaws.com
+==================================================
+
+[+] Starting Comprehensive Backend API Tests...
+
+--- Testing /api/v1/info ---
+
+[+] Testing GET http://dev-ai-sandbox-alb-941291788.ap-southeast-1.elb.amazonaws.com/api/v1/info
+    Status: 404
+    Response: {"error":"Not found"}
+...
+    [PASS] Expected status code received.
+
+[+] Testing POST http://dev-ai-sandbox-alb-941291788.ap-southeast-1.elb.amazonaws.com/api/v1/info
+    Status: 404
+    Response: {"error":"Not found"}
+...
+    [WARN] Unexpected status code. Expected 405, got 404.
+
+--- Testing /api/v1/prompt ---
+
+[+] Testing POST http://dev-ai-sandbox-alb-941291788.ap-southeast-1.elb.amazonaws.com/api/v1/prompt
+    Status: 201
+    Response: {"job_id":"job-e57d802cdbde","message":"Job created and execution completed","plan":{"action":"greeting","artifacts":[],"description":"Respond to greeting","estimated_runtime_seconds":1,"requires_inpu...
+    [PASS] Expected status code received.
+
+[+] Testing POST http://dev-ai-sandbox-alb-941291788.ap-southeast-1.elb.amazonaws.com/api/v1/prompt
+    Status: 400
+    Response: {"error":"Missing 'prompt' field"}
+...
+    [PASS] Expected status code received.
+
+[+] Testing POST http://dev-ai-sandbox-alb-941291788.ap-southeast-1.elb.amazonaws.com/api/v1/prompt
+    Status: 400
+    Response: {"error":"Missing 'prompt' field"}
+...
+    [PASS] Expected status code received.
+
+[+] Testing GET http://dev-ai-sandbox-alb-941291788.ap-southeast-1.elb.amazonaws.com/api/v1/prompt
+    Status: 405
+    Response: <!doctype html>
+<html lang=en>
+<title>405 Method Not Allowed</title>
+<h1>Method Not Allowed</h1>
+<p>The method is not allowed for the requested URL.</p>
+...
+    [PASS] Expected status code received.
+
+[+] Testing PUT http://dev-ai-sandbox-alb-941291788.ap-southeast-1.elb.amazonaws.com/api/v1/prompt
+    Status: 405
+    Response: <!doctype html>
+<html lang=en>
+<title>405 Method Not Allowed</title>
+<h1>Method Not Allowed</h1>
+<p>The method is not allowed for the requested URL.</p>
+...
+    [PASS] Expected status code received.
+    Testing Large Payload (100KB)...
+
+[+] Testing POST http://dev-ai-sandbox-alb-941291788.ap-southeast-1.elb.amazonaws.com/api/v1/prompt
+    Status: 403
+    Response: {"blocked":true,"error":"Prompt too long (max 10000 characters)"}
+...
+    [WARN] Unexpected status code. Expected 201, got 403.
+    Testing Missing Content-Type...
+    Status: 500
+    [WARN] Accepted with status 500
+
+--- Testing /api/v1/jobs ---
+
+[+] Testing GET http://dev-ai-sandbox-alb-941291788.ap-southeast-1.elb.amazonaws.com/api/v1/jobs
+    Status: 200
+    Response: {"count":0,"jobs":[],"limit":50,"offset":0}
+...
+    [PASS] Expected status code received.
+
+[+] Testing POST http://dev-ai-sandbox-alb-941291788.ap-southeast-1.elb.amazonaws.com/api/v1/jobs
+    Status: 405
+    Response: <!doctype html>
+<html lang=en>
+<title>405 Method Not Allowed</title>
+<h1>Method Not Allowed</h1>
+<p>The method is not allowed for the requested URL.</p>
+...
+    [PASS] Expected status code received.
+
+--- Testing /api/v1/logs/<id> ---
+
+[+] Testing GET http://dev-ai-sandbox-alb-941291788.ap-southeast-1.elb.amazonaws.com/api/v1/logs/fake123
+    Status: 404
+    Response: {"error":"Job not found"}
+...
+    [PASS] Expected status code received.
+
+[+] Testing DELETE http://dev-ai-sandbox-alb-941291788.ap-southeast-1.elb.amazonaws.com/api/v1/logs/fake123
+    Status: 405
+    Response: <!doctype html>
+<html lang=en>
+<title>405 Method Not Allowed</title>
+<h1>Method Not Allowed</h1>
+<p>The method is not allowed for the requested URL.</p>
+...
+    [PASS] Expected status code received.
+
+[+] Testing GET http://dev-ai-sandbox-alb-941291788.ap-southeast-1.elb.amazonaws.com/api/v1/logs/' OR '1'='1
+    Status: 404
+    Response: {"error":"Job not found"}
+...
+    [PASS] Expected status code received.
+
+[+] Tests Complete. Results saved to backend_test_results.txt

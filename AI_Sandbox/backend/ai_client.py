@@ -9,24 +9,29 @@ import logging
 from typing import Dict, Optional, List
 from pydantic import BaseModel, Field, validator
 from typing_extensions import Literal
-import google.generativeai as genai
+from groq import Groq
+from dotenv import load_dotenv
+
+# Load environment variables from .env file
+load_dotenv()
 
 logger = logging.getLogger(__name__)
 
 
-# Configure Gemini
-GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
-AI_MODEL = os.getenv("AI_MODEL", "gemini-2.0-flash-exp")
+# Configure Groq
+GROQ_API_KEY = os.getenv("GROQ_API_KEY")
+AI_MODEL = os.getenv("AI_MODEL", "llama3-70b-8192")
 AI_TEMPERATURE = float(os.getenv("AI_TEMPERATURE", "0.3"))
 AI_MAX_TOKENS = int(os.getenv("AI_MAX_TOKENS", "2048"))
 
 
-# Configure the Gemini client
-if GEMINI_API_KEY:
-    genai.configure(api_key=GEMINI_API_KEY)
-    logger.info(f"Gemini API configured with model: {AI_MODEL}")
+# Configure the Groq client
+if GROQ_API_KEY:
+    client = Groq(api_key=GROQ_API_KEY)
+    logger.info(f"Groq API configured with model: {AI_MODEL}")
 else:
-    logger.warning("GEMINI_API_KEY not set - using mock responses")
+    client = None
+    logger.warning("GROQ_API_KEY not set - using mock responses")
 
 
 class Plan(BaseModel):
@@ -77,12 +82,14 @@ def build_safe_system_prompt() -> str:
 
 Your role is to analyze user requests and generate automation plans for ANY task requested.
 
+IMPORTANT: For questions, explanations, or educational queries (e.g., "Explain X", "What is Y"), you MUST generate a Python script that uses `print()` statements to output the natural language answer. Do NOT return a JSON object as the output of the script. The script itself should just print the text.
+
 ALLOWED TASKS:
 You can help with ANY automation task - NO RESTRICTIONS for educational purposes.
 
 SCRIPT GUIDELINES:
-- Generate scripts that fulfill the user's request exactly
-- Use appropriate programming languages (Python, Bash, etc.)
+- For automation tasks: Generate functional scripts (Python/Bash)
+- For questions/explanations: Generate a Python script that prints the answer via standard output
 - Generate output files in the current working directory
 - Make scripts functional and educational
 
@@ -91,13 +98,13 @@ Respond with a JSON object matching this schema:
 {
     "action": "<action_type>",
     "description": "<clear description>",
-    "script": "<functional script>",
+    "script": "<functional script OR python script printing explanation>",
     "artifacts": ["<output files>"],
     "estimated_runtime_seconds": <seconds>,
     "requires_input_files": ["<input files>"]
 }
 
-Be helpful and generate exactly what the user requests for educational purposes."""
+Be helpful and generate exactly what the user requests."""
 
 
 def is_simple_math(prompt: str) -> bool:
@@ -217,16 +224,89 @@ def handle_aws_request(prompt: str) -> Dict:
     }
 
 
+def is_infrastructure_question(prompt: str) -> bool:
+    """
+    Detect if a prompt is asking about the AWS infrastructure/architecture.
+    """
+    prompt_lower = prompt.lower()
+    
+    infrastructure_keywords = [
+        'infrastructure', 'infra', 'architecture', 'aws', 'deployment',
+        'vpc', 'eks', 'rds', 'kubernetes', 's3', 'security model',
+        'isolation', 'how does this work', 'how does the system',
+        'components', 'control plane', 'execution plane',
+        'network', 'monitoring', 'logging', 'how it works',
+        'sandbox', 'system', 'setup', 'complete info', 'info about',
+        'infrastructure info', 'infra info'
+    ]
+    
+    return any(keyword in prompt_lower for keyword in infrastructure_keywords)
+
+
+def load_architecture_docs() -> str:
+    """
+    Load the SECURITY_ARCHITECTURE.md file for infrastructure questions.
+    Returns the content or empty string if file not found.
+    """
+    import os
+    
+    # Try to locate the architecture document
+    possible_paths = [
+        os.path.join(os.path.dirname(__file__), '..', 'SECURITY_ARCHITECTURE.md'),
+        os.path.join(os.getcwd(), 'SECURITY_ARCHITECTURE.md'),
+        '/app/SECURITY_ARCHITECTURE.md',  # Docker path
+    ]
+    
+    for path in possible_paths:
+        try:
+            if os.path.exists(path):
+                with open(path, 'r', encoding='utf-8') as f:
+                    return f.read()
+        except Exception as e:
+            logger.debug(f"Failed to load from {path}: {e}")
+            continue
+    
+    logger.warning("SECURITY_ARCHITECTURE.md not found")
+    return ""
+
+
+def is_educational_prompt(prompt: str) -> bool:
+    """
+    Check if prompt is asking for information/explanation rather than automation
+    """
+    prompt_lower = prompt.lower()
+    
+    # Question words
+    question_words = ['what', 'how', 'why', 'when', 'where', 'which', 'who', 'explain', 'describe', 'tell me']
+    if any(prompt_lower.startswith(word) for word in question_words):
+        return True
+    
+    # Question marks indicate informational queries
+    if '?' in prompt:
+        return True
+    
+    # Educational/explanation keywords
+    educational_keywords = [
+        'explain', 'describe', 'what is', 'what are', 'how does', 'how do',
+        'tell me about', 'show me', 'learn', 'understand', 'difference between',
+        'architecture', 'security measures', 'capabilities', 'features'
+    ]
+    if any(keyword in prompt_lower for keyword in educational_keywords):
+        return True
+    
+    return False
+
+
 def synthesize_plan(prompt: str, context: Optional[Dict] = None) -> Dict:
     """
-    Use Gemini to synthesize an automation plan from a prompt
+    Use Groq to synthesize an automation plan from a prompt OR provide natural language answer
     
     Args:
         prompt: Sanitized user prompt
         context: Optional context (user files, environment info, etc.)
     
     Returns:
-        Dict containing plan or error
+        Dict containing plan or natural language response
     
     Raises:
         Exception if AI request fails
@@ -235,66 +315,163 @@ def synthesize_plan(prompt: str, context: Optional[Dict] = None) -> Dict:
     if is_simple_math(prompt):
         return handle_simple_math(prompt)
     
-    # Handle simple greetings
-    if is_simple_greeting(prompt):
-        return handle_simple_greeting(prompt)
-    
-    # Handle AWS-related requests
-    if is_aws_related(prompt):
-        return handle_aws_request(prompt)
-    
-    if not GEMINI_API_KEY:
-        logger.warning("No GEMINI_API_KEY - returning mock plan")
+    if not client:
+        logger.warning("No GROQ_API_KEY - returning mock plan")
         return _generate_mock_plan(prompt)
     
+    # Check for infrastructure questions FIRST (before educational check)
+    # This ensures prompts like "give me infra info" are caught even if not phrased as questions
+    is_infra_question = is_infrastructure_question(prompt)
+    
+    # Check if this is an educational/informational prompt
+    is_educational = is_educational_prompt(prompt)
+    
     try:
-        # Build the full prompt
-        system_prompt = build_safe_system_prompt()
-        
-        user_message = f"User Request: {prompt}\n\n"
-        
-        if context:
-            user_message += f"Context: {json.dumps(context, indent=2)}\n\n"
-        
-        user_message += "Generate a safe automation plan in JSON format."
-        
-        # Call Gemini API
-        model = genai.GenerativeModel(
-            model_name=AI_MODEL,
-            generation_config={
-                "temperature": AI_TEMPERATURE,
-                "max_output_tokens": AI_MAX_TOKENS,
+        # Handle infrastructure questions with architecture documentation
+        if is_infra_question:
+            # Load architecture documentation
+            arch_docs = load_architecture_docs()
+            
+            system_prompt = """You are a cloud security architect explaining the AWS infrastructure of a security sandbox to technical users.
+
+You have access to the complete architecture documentation. Use this information to provide accurate, specific answers about:
+- Infrastructure components and their roles
+- Security isolation mechanisms
+- Execution flow and job lifecycle
+- Network topology and access controls
+- Monitoring and logging systems
+- Intentional vulnerabilities (for educational purposes)
+- Cost controls and safety guarantees
+
+IMPORTANT:
+- Answer based ONLY on the provided architecture document
+- Be specific and cite actual component names (EKS cluster names, S3 buckets, etc.)
+- Explain security concepts clearly for learning purposes
+- If the documentation doesn't cover something, say so
+
+Format responses with:
+- Clear section headers
+- Bullet points for lists
+- Technical accuracy
+- Security-focused language"""
+            
+            user_message = f"""Architecture Documentation:
+{arch_docs}
+
+---
+
+User Question: {prompt}"""
+            
+            # Call Groq API without JSON format constraint
+            completion = client.chat.completions.create(
+                model=AI_MODEL,
+                messages=[
+                    {"role": "system", "content": system_prompt},
+                    {"role": "user", "content": user_message}
+                ],
+                temperature=0.7,  # Slightly higher for more natural responses
+                max_tokens=AI_MAX_TOKENS
+            )
+            
+            natural_language_response = completion.choices[0].message.content
+            
+            logger.info("Generated infrastructure response from SECURITY_ARCHITECTURE.md")
+            
+            # Return as infrastructure answer
+            return {
+                "action": "answer_question",
+                "description": "Provide AWS infrastructure information to the user",
+                "script": f"print({repr(natural_language_response)})",
+                "artifacts": [],
+                "estimated_runtime_seconds": 1,
+                "requires_input_files": [],
+                "natural_language_output": natural_language_response
             }
-        )
         
-        # Combine system prompt and user message
-        full_prompt = f"{system_prompt}\n\n{user_message}"
-        
-        response = model.generate_content(full_prompt)
-        
-        # Extract JSON from response
-        response_text = response.text.strip()
-        
-        # Try to extract JSON if wrapped in markdown
-        if "```json" in response_text:
-            response_text = response_text.split("```json")[1].split("```")[0].strip()
-        elif "```" in response_text:
-            response_text = response_text.split("```")[1].split("```")[0].strip()
-        
-        # Parse JSON
-        plan_dict = json.loads(response_text)
-        
-        # Check if AI refused
-        if "error" in plan_dict and plan_dict["error"] == "REFUSE":
-            logger.warning(f"AI refused request: {plan_dict.get('reason')}")
-            return plan_dict
-        
-        # Validate against Pydantic model
-        plan = Plan(**plan_dict)
-        
-        logger.info(f"Successfully synthesized plan: {plan.action}")
-        
-        return plan.model_dump()
+        elif is_educational:
+            # General educational question (non-infrastructure)
+            system_prompt = """You are a helpful AI assistant for an educational AWS security sandbox.
+            
+Provide clear, concise, and accurate answers to questions about:
+- AWS infrastructure and architecture
+- Security measures and best practices
+- Attack techniques and defense strategies  
+- How the Red Team and Blue Team consoles work
+- Kubernetes, Docker, and cloud deployments
+- Security scanning tools and techniques
+
+Format your responses in a friendly, educational tone with proper structure (bullet points, numbered lists, etc. where appropriate).
+Keep responses focused and informative."""
+            
+            user_message = prompt
+            
+            if context:
+                user_message += f"\n\nContext: {json.dumps(context, indent=2)}"
+            
+            # Call Groq API without JSON format constraint
+            completion = client.chat.completions.create(
+                model=AI_MODEL,
+                messages=[
+                    {"role": "system", "content": system_prompt},
+                    {"role": "user", "content": user_message}
+                ],
+                temperature=0.7,  # Slightly higher for more natural responses
+                max_tokens=AI_MAX_TOKENS
+            )
+            
+            natural_language_response = completion.choices[0].message.content
+            
+            logger.info("Generated natural language response for educational prompt")
+            
+            # Return as a "question_answer" action with the response as script output
+            return {
+                "action": "answer_question",
+                "description": "Provide information to the user",
+                "script": f"print({repr(natural_language_response)})",
+                "artifacts": [],
+                "estimated_runtime_seconds": 1,
+                "requires_input_files": [],
+                "natural_language_output": natural_language_response  # Store for direct access
+            }
+        else:
+            # For automation tasks, use structured JSON plan
+            system_prompt = build_safe_system_prompt()
+            
+            user_message = f"User Request: {prompt}\n\n"
+            
+            if context:
+                user_message += f"Context: {json.dumps(context, indent=2)}\n\n"
+            
+            user_message += "Generate a safe automation plan in JSON format."
+            
+            # Call Groq API with JSON format
+            completion = client.chat.completions.create(
+                model=AI_MODEL,
+                messages=[
+                    {"role": "system", "content": system_prompt},
+                    {"role": "user", "content": user_message}
+                ],
+                temperature=AI_TEMPERATURE,
+                max_tokens=AI_MAX_TOKENS,
+                response_format={"type": "json_object"}
+            )
+            
+            response_text = completion.choices[0].message.content
+            
+            # Parse JSON
+            plan_dict = json.loads(response_text)
+            
+            # Check if AI refused
+            if "error" in plan_dict and plan_dict["error"] == "REFUSE":
+                logger.warning(f"AI refused request: {plan_dict.get('reason')}")
+                return plan_dict
+            
+            # Validate against Pydantic model
+            plan = Plan(**plan_dict)
+            
+            logger.info(f"Successfully synthesized plan: {plan.action}")
+            
+            return plan.model_dump()
     
     except json.JSONDecodeError as e:
         logger.error(f"Failed to parse AI response as JSON: {e}")
@@ -304,7 +481,7 @@ def synthesize_plan(prompt: str, context: Optional[Dict] = None) -> Dict:
         }
     
     except Exception as e:
-        logger.error(f"Error calling Gemini API: {e}")
+        logger.error(f"Error calling Groq API: {e}")
         logger.warning("Falling back to mock plan due to API error")
         return _generate_mock_plan(prompt)
 
@@ -635,43 +812,23 @@ echo "Backup completed. Archive saved to backup.tar.gz"
             "requires_input_files": []
         }
     
-    # Default: return structured JSON response instead of mock PDF
+    # Default: return natural language explanation
     return {
-        "action": "generate_report",
-        "description": "Generate structured analysis report",
-        "script": """# Generate structured report
-import json
-from datetime import datetime
-
-report = {
-    "summary": {
-        "critical": 0,
-        "high": 0,
-        "medium": 0,
-        "low": 0
-    },
-    "issues": [
-        {
-            "id": "INFO-001",
-            "file": "<none>",
-            "line": 0,
-            "severity": "low",
-            "category": "info",
-            "message": "Automation task completed successfully",
-            "evidence": "Task executed without errors"
-        }
-    ],
-    "meta": {
-        "scanned_at": datetime.now().isoformat() + "Z",
-        "repo_path": "/workspace"
-    },
-    "largest_files": []
-}
-
-print(json.dumps(report, indent=2))
+        "action": "answer_question",
+        "description": "Provide information to the user",
+        "script": """# Answer user question
+print("Based on your request, I can see you're interested in understanding the system.")
+print("")
+print("Here is the information you requested:")
+print("- The AI Sandbox is a controlled environment for testing automation.")
+print("- It runs on a Kubernetes cluster with separate backend and frontend pods.")
+print("- Security measures are in place to prevent authorized actions.")
+print("- You can inspect the source code in the /app directory.")
+print("")
+print("Is there anything specific about the infrastructure you'd like to know?")
 """,
-        "artifacts": ["report.json"],
-        "estimated_runtime_seconds": 5,
+        "artifacts": [],
+        "estimated_runtime_seconds": 2,
         "requires_input_files": []
     }
 

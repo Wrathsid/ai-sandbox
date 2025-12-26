@@ -49,13 +49,15 @@ const SecurityScanner = () => {
     const [scanStartTime, setScanStartTime] = useState(null);
     const [elapsedTime, setElapsedTime] = useState(0);
     const [results, setResults] = useState(null);
-    const [error, setError] = useState(null);
+    const [error, setError] = useState(null);  // eslint-disable-line no-unused-vars
 
     const [currentFindingIndex, setCurrentFindingIndex] = useState(0);
     const [deepPacketInspection, setDeepPacketInspection] = useState(false);
     const [apiFuzzing, setApiFuzzing] = useState(false);
 
-    const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000';
+    const API_BASE_URL = window.location.origin.includes('localhost')
+        ? 'http://localhost:5000'
+        : '';
 
     // Track elapsed time during scan
     useEffect(() => {
@@ -92,7 +94,9 @@ const SecurityScanner = () => {
                     url: targetUrl,
                     mode,
                     intensity,
-                    confirmed: true
+                    confirmed: true,
+                    deep_packet_inspection: deepPacketInspection,
+                    api_fuzzing: apiFuzzing
                 })
             });
 
@@ -112,14 +116,15 @@ const SecurityScanner = () => {
 
     const pollScanStatus = async (id) => {
         let pollCount = 0;
-        const maxPolls = 90;
+        const maxPolls = 100; // 5 minutes timeout (100 * 3s)
+        let pollInterval = 3000; // Start with 3 seconds
 
         const interval = setInterval(async () => {
             pollCount++;
 
             if (pollCount > maxPolls) {
                 clearInterval(interval);
-                const timeoutMsg = 'Scan timed out after 3 minutes. Please try again.';
+                const timeoutMsg = 'Scan timed out after 5 minutes. Please try again.';
                 toast.error(timeoutMsg, { id: 'scan-toast' });
                 setError(timeoutMsg);
                 setScanning(false);
@@ -128,6 +133,13 @@ const SecurityScanner = () => {
 
             try {
                 const statusResponse = await fetch(`${API_BASE_URL}/api/v1/scanner/status/${id}`);
+
+                // Handle rate limiting with exponential backoff
+                if (statusResponse.status === 429) {
+                    console.warn('Rate limited, backing off...');
+                    pollInterval = Math.min(pollInterval * 1.5, 10000); // Max 10 seconds
+                    return;
+                }
 
                 if (!statusResponse.ok) {
                     console.warn('Status check failed, will retry...');
@@ -159,8 +171,9 @@ const SecurityScanner = () => {
                 }
             } catch (err) {
                 // Poll error, will retry
+                console.warn('Poll error:', err.message);
             }
-        }, 2000);
+        }, pollInterval);
     };
 
     const copyToClipboard = (text) => {
@@ -175,8 +188,8 @@ const SecurityScanner = () => {
         const colors = {
             CRITICAL: 'bg-neon-red text-white border-neon-red',
             HIGH: 'bg-orange-500 text-white border-orange-500',
-            MEDIUM: 'bg-yellow-500 text-black border-yellow-500',
-            LOW: 'bg-neon-cyan text-black border-neon-cyan',
+            MEDIUM: 'bg-yellow-500 text-slate-900 border-yellow-500 font-extrabold [text-shadow:_0_1px_2px_rgb(0_0_0_/_40%)] opacity-100 [filter:none] [mix-blend-mode:normal]',
+            LOW: 'bg-neon-cyan text-white border-neon-cyan font-extrabold [text-shadow:_0_1px_3px_rgb(0_0_0_/_60%)] opacity-100 [filter:none] [mix-blend-mode:normal]',
             INFO: 'bg-slate-500 text-white border-slate-500'
         };
         return colors[severity] || 'bg-slate-500 text-white border-slate-500';
@@ -324,28 +337,30 @@ const SecurityScanner = () => {
                                         </div>
                                     </div>
 
-                                    <div className="flex flex-col gap-2 justify-end">
-                                        <label className="flex items-center gap-2 text-sm text-slate-300 cursor-pointer">
-                                            <input
-                                                type="checkbox"
-                                                checked={deepPacketInspection}
-                                                onChange={e => setDeepPacketInspection(e.target.checked)}
-                                                className="accent-neon-cyan"
-                                                disabled={scanning}
-                                            />
-                                            Deep Packet Insp.
-                                        </label>
-                                        <label className="flex items-center gap-2 text-sm text-slate-300 cursor-pointer">
-                                            <input
-                                                type="checkbox"
-                                                checked={apiFuzzing}
-                                                onChange={e => setApiFuzzing(e.target.checked)}
-                                                className="accent-neon-cyan"
-                                                disabled={scanning}
-                                            />
-                                            API Fuzzing
-                                        </label>
-                                    </div>
+                                    {mode === 'attack' && (
+                                        <div className="flex flex-col gap-2 justify-end">
+                                            <label className="flex items-center gap-2 text-sm text-slate-300 cursor-pointer">
+                                                <input
+                                                    type="checkbox"
+                                                    checked={deepPacketInspection}
+                                                    onChange={e => setDeepPacketInspection(e.target.checked)}
+                                                    className="accent-neon-cyan"
+                                                    disabled={scanning}
+                                                />
+                                                Deep Packet Insp.
+                                            </label>
+                                            <label className="flex items-center gap-2 text-sm text-slate-300 cursor-pointer">
+                                                <input
+                                                    type="checkbox"
+                                                    checked={apiFuzzing}
+                                                    onChange={e => setApiFuzzing(e.target.checked)}
+                                                    className="accent-neon-cyan"
+                                                    disabled={scanning}
+                                                />
+                                                API Fuzzing
+                                            </label>
+                                        </div>
+                                    )}
                                 </div>
 
                                 <motion.button
@@ -438,14 +453,28 @@ const SecurityScanner = () => {
                                     {/* Stats Grid */}
                                     <div className="grid grid-cols-5 gap-2">
                                         {['CRITICAL', 'HIGH', 'MEDIUM', 'LOW', 'INFO'].map(level => {
-                                            const count = results.statistics?.[level.toLowerCase()] || 0;
+                                            const count = results.statistics?.severity_counts?.[level.toLowerCase()] || 0;
                                             const colorClass = getSeverityColor(level);
-                                            // Extract just the text color for the number
-                                            const textColor = colorClass.split(' ').find(c => c.startsWith('text-')) || 'text-white';
+
+                                            // Determine text color - override for better visibility on dark background
+                                            let textColor = colorClass.split(' ').find(c => c.startsWith('text-')) || 'text-white';
+                                            if (level === 'CRITICAL') textColor = 'text-red-500';
+                                            if (level === 'HIGH') textColor = 'text-orange-500';
+                                            if (level === 'MEDIUM') textColor = 'text-yellow-400';
+                                            if (level === 'LOW') textColor = 'text-cyan-400';
 
                                             return (
                                                 <div key={level} className="bg-bg-800/40 rounded-lg p-2 text-center border border-slate-700/30">
-                                                    <div className={`text-lg font-bold ${textColor}`}>{count}</div>
+                                                    <div
+                                                        className={`text-lg font-bold ${textColor}`}
+                                                        style={
+                                                            (level === 'MEDIUM' || level === 'LOW')
+                                                                ? { opacity: 1, filter: 'none', mixBlendMode: 'normal' }
+                                                                : {}
+                                                        }
+                                                    >
+                                                        {count}
+                                                    </div>
                                                     <div className="text-[10px] text-slate-500 uppercase tracking-wider">{level.slice(0, 3)}</div>
                                                 </div>
                                             );
@@ -496,7 +525,7 @@ const SecurityScanner = () => {
                                                     <div className="space-y-6">
                                                         <div className="flex items-start justify-between gap-4">
                                                             <div>
-                                                                <span className={`inline-block px-2 py-1 rounded text-xs font-bold mb-2 ${getSeverityColor(finding.severity)} bg-opacity-10 border bg-transparent`}>
+                                                                <span className={`inline-block px-2 py-1 rounded text-xs font-bold mb-2 ${getSeverityColor(finding.severity)} border`}>
                                                                     {finding.severity}
                                                                 </span>
                                                                 <h4 className="text-lg font-bold text-white">{finding.title}</h4>

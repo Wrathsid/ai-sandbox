@@ -6,7 +6,7 @@ metadata:
   labels:
     app: ai-sandbox-backend
 spec:
-  replicas: 2
+  replicas: 1
   selector:
     matchLabels:
       app: ai-sandbox-backend
@@ -17,92 +17,84 @@ spec:
     spec:
       serviceAccountName: ai-sandbox-sa
       containers:
-      - name: backend
-        image: 674171865029.dkr.ecr.ap-southeast-1.amazonaws.com/vulnerablecodesandbox-backend:latest
-        ports:
-        - containerPort: 5000
-        env:
-        - name: FLASK_ENV
-          value: "production"
-        - name: FLASK_SECRET_KEY
-          valueFrom:
-            secretKeyRef:
-              name: ai-sandbox-secrets
-              key: flask-secret-key
-        - name: DATABASE_URL
-          valueFrom:
-            secretKeyRef:
-              name: ai-sandbox-secrets
-              key: database-url
-        - name: GEMINI_API_KEY
-          valueFrom:
-            secretKeyRef:
-              name: ai-sandbox-secrets
-              key: gemini-api-key
-        - name: SUPABASE_URL
-          valueFrom:
-            secretKeyRef:
-              name: ai-sandbox-secrets
-              key: supabase-url
-        - name: SUPABASE_SERVICE_ROLE_KEY
-          valueFrom:
-            secretKeyRef:
-              name: ai-sandbox-secrets
-              key: supabase-service-role-key
-        - name: USE_S3_STORAGE
-          value: "true"
-        - name: AWS_REGION
-          value: "ap-southeast-1"
-        - name: S3_BUCKET_NAME
-          valueFrom:
-            configMapKeyRef:
-              name: ai-sandbox-config
-              key: s3-bucket-name
-        - name: RDS_ENDPOINT
-          valueFrom:
-            configMapKeyRef:
-              name: ai-sandbox-config
-              key: rds-endpoint
-        - name: K8S_ENABLED
-          value: "true"
-        - name: K8S_NAMESPACE
-          value: "ai-sandbox"
-        - name: JOB_MAX_RUNTIME_SECONDS
-          value: "300"
-        - name: JOB_MEMORY_LIMIT_MB
-          value: "256"
-        - name: JOB_CPU_LIMIT
-          value: "0.5"
-        - name: AI_FILTER_STRICT_MODE
-          value: "true"
-        - name: LOG_LEVEL
-          value: "INFO"
-        resources:
-          requests:
-            memory: "512Mi"
-            cpu: "250m"
-          limits:
-            memory: "1Gi"
-            cpu: "500m"
-        livenessProbe:
-          httpGet:
-            path: /health
-            port: 5000
-          initialDelaySeconds: 30
-          periodSeconds: 10
-        readinessProbe:
-          httpGet:
-            path: /health
-            port: 5000
-          initialDelaySeconds: 5
-          periodSeconds: 5
-        env:
-          - name: FLUENT_BIT_CONTAINER_LOGS
-            value: "true"
-          - name: AWS_REGION
-            value: "ap-southeast-1"
-          - name: AWS_LOG_GROUP_NAME
-            value: "/eks/ai-sandbox"
+        - name: backend
+          image: 674171865029.dkr.ecr.ap-southeast-1.amazonaws.com/vulnerablecodesandbox-backend:v27
+          ports:
+            - containerPort: 5000
+          command:
+            ["gunicorn", "--workers", "1", "--bind", "0.0.0.0:5000", "app:app"]
+          env:
+            - name: FLASK_ENV
+              value: "production"
+            - name: FLASK_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: ai-sandbox-secrets
+                  key: flask-secret-key
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: ai-sandbox-secrets
+                  key: database-url
+            - name: GROQ_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: ai-sandbox-secrets
+                  key: groq-api-key
+            - name: AI_MODEL
+              valueFrom:
+                secretKeyRef:
+                  name: ai-sandbox-secrets
+                  key: ai-model
+
+            - name: USE_S3_STORAGE
+              value: "true"
+            - name: AWS_REGION
+              value: "ap-southeast-1"
+            - name: S3_BUCKET_NAME
+              valueFrom:
+                configMapKeyRef:
+                  name: ai-sandbox-config
+                  key: s3-bucket-name
+            - name: RDS_ENDPOINT
+              valueFrom:
+                configMapKeyRef:
+                  name: ai-sandbox-config
+                  key: rds-endpoint
+            - name: K8S_ENABLED
+              value: "true"
+            - name: K8S_NAMESPACE
+              value: "ai-sandbox"
+            - name: JOB_MAX_RUNTIME_SECONDS
+              value: "300"
+            - name: JOB_MEMORY_LIMIT_MB
+              value: "256"
+            - name: JOB_CPU_LIMIT
+              value: "0.5"
+            - name: AI_FILTER_STRICT_MODE
+              value: "true"
+            - name: LOG_LEVEL
+              value: "INFO"
+          resources:
+            requests:
+              memory: "512Mi"
+              cpu: "250m"
+            limits:
+              memory: "1Gi"
+              cpu: "500m"
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 5000
+            initialDelaySeconds: 30
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 5000
+            initialDelaySeconds: 5
+            periodSeconds: 5
+
 ---
 apiVersion: v1
 kind: Service
@@ -115,7 +107,8 @@ spec:
   selector:
     app: ai-sandbox-backend
   ports:
-  - port: 5000
-    targetPort: 5000
-    protocol: TCP
+    - port: 5000
+      targetPort: 5000
+      nodePort: 30080
+      protocol: TCP
   type: NodePort

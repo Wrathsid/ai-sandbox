@@ -1,0 +1,108 @@
+/* Performance Utilities - Load this after index.css */
+
+/* Reduce motion for users who prefer it */
+@media (prefers-reduced-motion: reduce) {
+
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
+
+/* GPU-accelerated animations for better performance */
+@keyframes fadeInUp {
+    from {
+        opacity: 0;
+        transform: translate3d(0, 20px, 0);
+    }
+
+    to {
+        opacity: 1;
+        transform: translate3d(0, 0, 0);
+    }
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translate3d(0, 0, 0);
+    }
+
+    to {
+        opacity: 1;
+        transform: translate3d(0, 0, 0);
+    }
+}
+
+/* Smooth card hover effects */
+.smooth-hover {
+    transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+        box-shadow 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: transform;
+}
+
+.smooth-hover:hover {
+    transform: translateY(-4px) translateZ(0);
+}
+
+/* Optimize scrollbars */
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+    background: rgba(99, 102, 241, 0.3);
+    border-radius: 4px;
+    transition: background 0.2s ease;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: rgba(99, 102, 241, 0.5);
+}
+
+/* Smooth focus states */
+*:focus-visible {
+    outline: 2px solid rgba(99, 102, 241, 0.6);
+    outline-offset: 2px;
+    transition: outline-offset 0.15s ease;
+}
+
+/* Better link transitions */
+a {
+    text-decoration: none;
+    position: relative;
+    transition: color 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+a:hover {
+    color: rgba(99, 102, 241, 1);
+}
+
+/* Optimize images and media */
+img,
+video {
+    image-rendering: -webkit-optimize-contrast;
+    image-rendering: crisp-edges;
+}
+
+/* Prevent layout shifts */
+img[width],
+img[height] {
+    height: auto;
+}
+
+/* Optimize canvas and SVG */
+canvas,
+svg {
+    display: block;
+    max-width: 100%;
+}

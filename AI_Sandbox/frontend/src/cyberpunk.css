@@ -1,0 +1,287 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* --- Cyber-SOC Theme Tokens --- */
+:root {
+    /* Core Palette */
+    --bg-950: #020617;
+    --bg-900: #071126;
+    /* Deep command center blue */
+    --bg-800: #0b1420;
+    /* Panel background */
+
+    --neon-cyan: #33E1FF;
+    /* Primary Action / Highlight */
+    --neon-red: #FF3D57;
+    /* Critical Threat */
+    --neon-orange: #FF9B42;
+    /* Warning / Medium */
+    --neon-green: #10B981;
+    /* Success / System Stable */
+
+    --glass: rgba(7, 17, 38, 0.7);
+    --glass-border: rgba(51, 225, 255, 0.15);
+
+    --font-mono: 'JetBrains Mono', 'Fira Code', 'Roboto Mono', monospace;
+}
+
+body {
+    background-color: var(--bg-950);
+    color: #e2e8f0;
+    font-family: 'Inter', system-ui, sans-serif;
+    overflow-x: hidden;
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+}
+
+/* Ultra-smooth global transitions */
+*,
+*::before,
+*::after {
+    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+button,
+a,
+input,
+textarea,
+select {
+    transition: all 350ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+button:hover,
+a:hover {
+    transform: translateY(-1px);
+}
+
+button:active,
+a:active {
+    transform: translateY(0) scale(0.98);
+}
+
+/* GPU acceleration for smooth animations */
+.gpu-accelerated {
+    transform: translateZ(0);
+    backface-visibility: hidden;
+    will-change: transform, opacity;
+}
+
+/* Silky smooth fade animation */
+@keyframes smoothFadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.smooth-fade-in {
+    animation: smoothFadeIn 0.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Glassmorphism Panel - Ultra Smooth Transitions */
+.glass-panel {
+    background: rgba(7, 17, 38, 0.85);
+    border: 1px solid var(--glass-border);
+    box-shadow:
+        0 4px 6px -1px rgba(0, 0, 0, 0.2),
+        inset 0 0 20px rgba(0, 0, 0, 0.3);
+    /* Ultra-smooth transitions */
+    transition:
+        all 500ms cubic-bezier(0.22, 1, 0.36, 1),
+        box-shadow 400ms cubic-bezier(0.34, 1.56, 0.64, 1),
+        border-color 400ms cubic-bezier(0.22, 1, 0.36, 1),
+        transform 400ms cubic-bezier(0.34, 1.56, 0.64, 1),
+        background 500ms ease;
+    transform: translateZ(0);
+    will-change: box-shadow, border-color, transform, background;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+}
+
+.glass-panel:hover {
+    border-color: rgba(51, 225, 255, 0.3);
+    background: rgba(7, 17, 38, 0.92);
+    box-shadow:
+        0 16px 32px -8px rgba(0, 0, 0, 0.4),
+        0 0 40px rgba(51, 225, 255, 0.08),
+        inset 0 0 30px rgba(0, 0, 0, 0.5);
+}
+
+/* High-fidelity glass for powerful devices */
+@media (min-width: 1024px) {
+    .glass-panel {
+        backdrop-filter: blur(16px) saturate(180%);
+        -webkit-backdrop-filter: blur(16px) saturate(180%);
+    }
+}
+
+/* Neon Text Glow */
+.text-neon {
+    color: var(--neon-cyan);
+    text-shadow: 0 0 10px rgba(51, 225, 255, 0.6);
+}
+
+.text-neon-red {
+    color: var(--neon-red);
+    text-shadow: 0 0 10px rgba(255, 61, 87, 0.6);
+}
+
+/* Focus Mode Overlay */
+.focus-mode-active #focus-overlay {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+/* Custom Scrollbar specifically for the HUD/Panels */
+.cyber-scrollbar::-webkit-scrollbar {
+    width: 6px;
+}
+
+.cyber-scrollbar::-webkit-scrollbar-track {
+    background: rgba(0, 0, 0, 0.2);
+}
+
+.cyber-scrollbar::-webkit-scrollbar-thumb {
+    background: rgba(51, 225, 255, 0.2);
+    border-radius: 3px;
+}
+
+.cyber-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: rgba(51, 225, 255, 0.4);
+}
+
+/* --- Animations --- */
+
+/* Node Pulse */
+@keyframes pulse-node {
+    0% {
+        box-shadow: 0 0 0 0 rgba(51, 225, 255, 0.7);
+    }
+
+    70% {
+        box-shadow: 0 0 0 10px rgba(51, 225, 255, 0);
+    }
+
+    100% {
+        box-shadow: 0 0 0 0 rgba(51, 225, 255, 0);
+    }
+}
+
+.animate-pulse-node {
+    animation: pulse-node 2s infinite;
+}
+
+/* Packet Movement (GPU Accelerated) */
+@keyframes packet-move {
+    0% {
+        transform: translateX(0);
+        opacity: 0;
+    }
+
+    10% {
+        opacity: 1;
+    }
+
+    90% {
+        opacity: 1;
+    }
+
+    100% {
+        transform: translateX(100%);
+        opacity: 0;
+    }
+}
+
+.animate-packet {
+    will-change: transform;
+    animation: packet-move 1.5s linear infinite;
+}
+
+/* Glitch Reveal */
+@keyframes glitch-in {
+    0% {
+        clip-path: inset(40% 0 61% 0);
+        transform: skew(0.5deg);
+    }
+
+    20% {
+        clip-path: inset(92% 0 1% 0);
+        transform: skew(0.3deg);
+    }
+
+    40% {
+        clip-path: inset(43% 0 1% 0);
+        transform: skew(0.1deg);
+    }
+
+    60% {
+        clip-path: inset(25% 0 58% 0);
+        transform: skew(0.3deg);
+    }
+
+    80% {
+        clip-path: inset(54% 0 7% 0);
+        transform: skew(0.2deg);
+    }
+
+    100% {
+        clip-path: inset(58% 0 43% 0);
+        transform: skew(0);
+    }
+}
+
+/* --- Retro Grid (Persisted from original) --- */
+.perspective-grid {
+    perspective: 1000px;
+    transform-style: preserve-3d;
+}
+
+.grid-plane {
+    position: absolute;
+    width: 200%;
+    height: 200%;
+    background-image:
+        linear-gradient(rgba(51, 225, 255, 0.05) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(51, 225, 255, 0.05) 1px, transparent 1px);
+    background-size: 60px 60px;
+    transform: rotateX(60deg) translateZ(-100px);
+
+    will-change: transform;
+    /* Hint for GPU acceleration */
+    backface-visibility: hidden;
+
+    animation: grid-scroll 40s linear infinite;
+    /* Slower = smoother perception */
+    mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0) 60%);
+}
+
+@keyframes grid-scroll {
+    0% {
+        transform: rotateX(60deg) translateZ(-100px) translateY(0);
+    }
+
+    100% {
+        transform: rotateX(60deg) translateZ(-100px) translateY(50px);
+    }
+}
+
+/* --- Accessibility --- */
+@media (prefers-reduced-motion: reduce) {
+
+    *,
+    ::before,
+    ::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}

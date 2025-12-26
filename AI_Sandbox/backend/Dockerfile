@@ -12,6 +12,10 @@ RUN apt-get update && apt-get install -y \
     ca-certificates \
     gnupg \
     lsb-release \
+    pkg-config \
+    libcairo2-dev \
+    python3-dev \
+    libgirepository1.0-dev \
     && rm -rf /var/lib/apt/lists/*
 
 # Install Docker CLI
@@ -29,6 +33,9 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 # Copy application code
 COPY . .
+
+# Copy architecture documentation (for infrastructure-aware AI responses)
+COPY SECURITY_ARCHITECTURE.md /app/SECURITY_ARCHITECTURE.md
 
 # Create non-root user for security and add to root group for Docker access
 RUN useradd -m -u 1000 appuser && \

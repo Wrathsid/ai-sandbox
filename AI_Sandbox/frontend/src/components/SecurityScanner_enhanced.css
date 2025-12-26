@@ -1,0 +1,287 @@
+/* Enhanced Finding Cards - Professional Reporting Format */
+.finding-card-enhanced {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 12px;
+    padding: 2rem;
+    margin-bottom: 2rem;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+.finding-card-enhanced:hover {
+    border-color: rgba(139, 92, 246, 0.5);
+    box-shadow: 0 8px 12px rgba(139, 92, 246, 0.15);
+    transform: translateY(-2px);
+}
+
+.finding-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.5rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.header-left {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+}
+
+.vuln-type-badge {
+    background: rgba(139, 92, 246, 0.2);
+    color: #a78bfa;
+    padding: 0.4rem 0.8rem;
+    border-radius: 6px;
+    font-size: 0.85rem;
+    font-weight: 500;
+}
+
+.cvss-score-large {
+    text-align: center;
+}
+
+.cvss-label {
+    font-size: 0.75rem;
+    color: #9ca3af;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.cvss-value {
+    font-size: 2rem;
+    font-weight: 700;
+    color: #f59e0b;
+    margin-top: 0.25rem;
+}
+
+.finding-title {
+    font-size: 1.4rem;
+    color: #e0e0e0;
+    margin: 1rem 0;
+    font-weight: 600;
+}
+
+.risk-explanation,
+.affected-resource,
+.risk-impact,
+.remediation-section,
+.documentation-links {
+    margin: 1.5rem 0;
+    padding: 1rem;
+    background: rgba(255, 255, 255, 0.02);
+    border-radius: 8px;
+    border-left: 3px solid;
+}
+
+.risk-explanation {
+    border-left-color: #ef4444;
+}
+
+.affected-resource {
+    border-left-color: #3b82f6;
+}
+
+.risk-impact {
+    border-left-color: #f59e0b;
+}
+
+.remediation-section {
+    border-left-color: #10b981;
+}
+
+.documentation-links {
+    border-left-color: #8b5cf6;
+}
+
+.risk-explanation h5,
+.affected-resource h5,
+.risk-impact h5,
+.remediation-section h5,
+.documentation-links h5 {
+    margin: 0 0 0.75rem 0;
+    font-size: 1.1rem;
+    color: #e0e0e0;
+    font-weight: 600;
+}
+
+.risk-explanation p {
+    margin: 0;
+    line-height: 1.6;
+    color: #d1d5db;
+}
+
+.resource-code {
+    display: block;
+    background: rgba(0, 0, 0, 0.3);
+    padding: 0.75rem 1rem;
+    border-radius: 6px;
+    color: #60a5fa;
+    font-family: 'Courier New', monospace;
+    font-size: 0.9rem;
+    margin: 0.5rem 0;
+    overflow-x: auto;
+}
+
+.cwe-badge {
+    display: inline-block;
+    margin-left: 0.5rem;
+    background: rgba(139, 92, 246, 0.2);
+    padding: 0.3rem 0.6rem;
+    border-radius: 4px;
+}
+
+.cwe-badge a {
+    color: #a78bfa;
+    text-decoration: none;
+    font-size: 0.85rem;
+    font-weight: 500;
+}
+
+.cwe-badge a:hover {
+    text-decoration: underline;
+}
+
+.impact-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+}
+
+.impact-item {
+    padding: 0.75rem;
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 6px;
+}
+
+.impact-item strong {
+    color: #9ca3af;
+    display: block;
+    margin-bottom: 0.25rem;
+    font-size: 0.85rem;
+}
+
+.impact-item span {
+    font-size: 1.1rem;
+    font-weight: 600;
+}
+
+.remediation-steps {
+    margin-top: 1rem;
+}
+
+.remediation-step {
+    display: flex;
+    align-items: flex-start;
+    margin-bottom: 1rem;
+    padding: 0.75rem;
+    background: rgba(16, 185, 129, 0.1);
+    border-radius: 6px;
+}
+
+.step-number {
+    background: #10b981;
+    color: white;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 0.9rem;
+    flex-shrink: 0;
+    margin-right: 1rem;
+}
+
+.step-text {
+    flex: 1;
+    line-height: 1.6;
+    color: #d1d5db;
+}
+
+.doc-links-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 0.75rem;
+    margin-top: 0.75rem;
+}
+
+.doc-link {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.75rem 1rem;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 6px;
+    color: #e0e0e0;
+    text-decoration: none;
+    transition: all 0.2s ease;
+    font-size: 0.9rem;
+}
+
+.doc-link:hover {
+    background: rgba(255, 255, 255, 0.1);
+    border-color: rgba(139, 92, 246, 0.5);
+    transform: translateX(4px);
+}
+
+.aws-link {
+    border-left: 3px solid #ff9900;
+}
+
+.owasp-link {
+    border-left: 3px solid #38bdf8;
+}
+
+.cwe-link {
+    border-left: 3px solid #a78bfa;
+}
+
+.doc-link span {
+    font-size: 1.2rem;
+}
+
+.finding-metadata {
+    margin-top: 1.5rem;
+    padding-top: 1rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    color: #9ca3af;
+    font-size: 0.85rem;
+}
+
+.poc-section {
+    margin-top: 1.5rem;
+    background: rgba(0, 0, 0, 0.2);
+    border-radius: 8px;
+    padding: 1rem;
+}
+
+.poc-section summary {
+    cursor: pointer;
+    padding: 0.5rem;
+    user-select: none;
+    color: #a78bfa;
+}
+
+.poc-section summary:hover {
+    color: #c4b5fd;
+}
+
+.poc-section pre {
+    margin-top: 1rem;
+    background: rgba(0, 0, 0, 0.4);
+    padding: 1rem;
+    border-radius: 6px;
+    overflow-x: auto;
+}
+
+.poc-section code {
+    font-family: 'Courier New', monospace;
+    font-size: 0.85rem;
+    color: #60a5fa;
+    line-height: 1.5;
+}
