@@ -126,22 +126,21 @@ def _test_get_parameters(
                 continue
             tested_params.add(param_key)
 
-            # Test with payloads
-            payloads_to_test = (SQL_PAYLOADS[:5] if intensity == 'active'
-                                else SQL_PAYLOADS)
+            # Test with payloads - Scale properly by intensity
+            if intensity == 'passive':
+                payloads_to_test = SQL_PAYLOADS[:3]  # Low: minimal testing
+            elif intensity == 'active':
+                payloads_to_test = SQL_PAYLOADS[:10]  # Medium: moderate testing
+            else:  # aggressive
+                payloads_to_test = SQL_PAYLOADS  # High: comprehensive testing
 
             for payload in payloads_to_test:
                 test_params = params.copy()
 
                 test_params[param_name] = [payload]
 
-                test_url = f"{
-                    parsed.scheme}://{
-                    parsed.netloc}{
-                    parsed.path}?{
-                    urlencode(
-                        test_params,
-                        doseq=True)}"
+                query_string = urlencode(test_params, doseq=True)
+                test_url = f"{parsed.scheme}://{parsed.netloc}{parsed.path}?{query_string}"
 
                 try:
                     response = session.get(test_url, timeout=10, verify=False)
@@ -159,19 +158,16 @@ def _test_get_parameters(
                                     f'The parameter "{param_name}" appears '
                                     f'vulnerable to SQL injection. SQL error '
                                     f'detected when testing with payload: '
-                                    f'{payload}'
-                                ),
+                                    f'{payload}'),
                                 affected_url=url,
                                 metasploit_modules=[
                                     'exploit/multi/http/sql_injection',
-                                    'auxiliary/scanner/http/sqli'
-                                ],
+                                    'auxiliary/scanner/http/sqli'],
                                 proof_of_concept=(
                                     f"SQLMap Command:\nsqlmap -u "
                                     f"\"{test_url}\" "
                                     f"--batch --dbs\n\nOriginal PoC:\n"
-                                    f"GET {test_url}\nPayload: {payload}"
-                                )
+                                    f"GET {test_url}\nPayload: {payload}")
                             ))
                             logger.warning(
                                 f"SQL injection found in {url} (param: "
@@ -197,15 +193,12 @@ def _test_get_parameters(
                                         f'The parameter "{param_name}" is '
                                         f'vulnerable to time-based blind SQL '
                                         f'injection. Server response delayed '
-                                        f'by {round(elapsed, 2)} seconds.'
-                                    ),
+                                        f'by {round(elapsed, 2)} seconds.'),
                                     affected_url=url,
                                     proof_of_concept=(
-                                        f'GET {test_url}\n\nPayload: '
-                                        f'{payload}'
+                                        f'GET {test_url}\n\nPayload: {payload}'
                                         f'\n\nResponse time: '
-                                        f'{round(elapsed, 2)}s'
-                                    ),
+                                        f'{round(elapsed, 2)}s'),
                                     remediation='Use parameterized queries. '
                                                 'Implement proper input '
                                                 'validation.',
@@ -243,10 +236,13 @@ def _test_forms(session, forms: List, intensity: str) -> List[ScanResult]:
             if input_field['type'] in ['hidden', 'submit', 'button', 'file']:
                 continue
 
-            # Test with a few payloads
-            # For aggressive mode, use ALL payloads even on forms
-            payloads_to_test = (SQL_PAYLOADS[:3] if intensity == 'active'
-                                else SQL_PAYLOADS)
+            # Test with payloads - Scale properly by intensity
+            if intensity == 'passive':
+                payloads_to_test = SQL_PAYLOADS[:2]  # Low: minimal testing
+            elif intensity == 'active':
+                payloads_to_test = SQL_PAYLOADS[:8]  # Medium: moderate testing
+            else:  # aggressive
+                payloads_to_test = SQL_PAYLOADS  # High: comprehensive testing
 
             for payload in payloads_to_test:
                 # Build form data
@@ -293,13 +289,14 @@ def _test_forms(session, forms: List, intensity: str) -> List[ScanResult]:
                                     metasploit_modules=[
                                         'exploit/multi/http/sql_injection',
                                         'auxiliary/scanner/http/sqli'],
-                                    proof_of_concept=f"SQLMap Command:\nsqlmap"
-                                                     f" -u \"{form_url}\" "
-                                                     f"--data=\"{input_name}="
-                                                     f"{payload}\" --batch "
-                                                     f"--dbs\n\nOriginal PoC:\n{
-                                        method.upper()} {form_url}\nData: "
-                                        f"{form_data}\nPayload: {payload}"))
+                                    proof_of_concept=(
+                                        f"SQLMap Command:\nsqlmap -u "
+                                        f"\"{form_url}\" --data=\""
+                                        f"{input_name}="
+                                        f"{payload}\" --batch --dbs\n\n"
+                                        f"Original PoC:\n{method.upper()} "
+                                        f"{form_url}\nData: {form_data}\n"
+                                        f"Payload: {payload}")))
                             logger.warning(
                                 f"SQL injection in form {form_url} "
                                 f"(field: {input_name})")

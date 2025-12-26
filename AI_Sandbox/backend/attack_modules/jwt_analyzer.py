@@ -53,7 +53,8 @@ def analyze_jwt_tokens(
     for url, response in responses_to_check:
         # Check headers
         for header_name, header_value in response.headers.items():
-            if 'authorization' in header_name.lower() or 'token' in header_name.lower():
+            if ('authorization' in header_name.lower() or
+                    'token' in header_name.lower()):
                 jwt_findings = _analyze_token_value(
                     header_value, url, f'Header: {header_name}')
                 findings.extend(jwt_findings)
@@ -115,16 +116,19 @@ def _analyze_token_value(
                         'signature validation.'
                     ),
                     affected_url=url,
-                    proof_of_concept=f'Location: {location}\n\n' f'Header: {
-                        json.dumps(
-                            header_data,
-                            indent=2)}\n' f'Payload: {
-                        json.dumps(
-                            payload_data,
-                            indent=2)}\n\n' f'The "alg" field is set to "none", bypassing signature verification.',
-                    remediation='1. Never use "none" as the signing algorithm.\n'
-                    '2. Enforce strong algorithms like RS256 or HS256.\n'
-                    '3. Validate the algorithm in the token header.',
+                    proof_of_concept=(
+                        f'Location: {location}\n\nHeader: '
+                        f'{json.dumps(header_data, indent=2)}\n'
+                        f'Payload: {json.dumps(payload_data, indent=2)}\n\n'
+                        f'The "alg" field is set to "none", '
+                        f'bypassing signature verification.'
+                    ),
+                    remediation=('1. Never use "none" as the signing '
+                                 'algorithm.\n'
+                                 '2. Enforce strong algorithms like RS256 or '
+                                 'HS256.\n'
+                                 '3. Validate the algorithm in the token '
+                                 'header.'),
                     cvss_score=9.1,
                     cwe_id='CWE-347'))
 
@@ -142,11 +146,9 @@ def _analyze_token_value(
                         f'brute-force attacks if a weak secret is used.'
                     ),
                     affected_url=url,
-                    proof_of_concept=f'Location: {location}\n\n' f'Algorithm: {
-                        header_data.get("alg")}\n' f'Payload: {
-                        json.dumps(
-                            payload_data,
-                            indent=2)}',
+                    proof_of_concept=(f'Location: {location}\n\n'
+                                      f'Algorithm: {header_data.get("alg")}\n'
+                                      f'Payload: {json.dumps(payload_data, indent=2)}'),
                     remediation=(
                         'Consider using asymmetric algorithms like RS256 for '
                         'better security. If using HS256, ensure a strong, '
@@ -167,10 +169,9 @@ def _analyze_token_value(
                         'claim), allowing it to be valid indefinitely.'
                     ),
                     affected_url=url,
-                    proof_of_concept=f'Location: {location}\n\n' f'Payload: {
-                        json.dumps(
-                            payload_data,
-                            indent=2)}\n\n' f'No "exp" claim found.',
+                    proof_of_concept=(f'Location: {location}\n\n'
+                                      f'Payload: {json.dumps(payload_data, indent=2)}\n\n'
+                                      f'No "exp" claim found.'),
                     remediation=(
                         'Always include an "exp" (expiration) claim in JWT '
                         'tokens. Set a reasonable expiration time (e.g., 15 '
@@ -201,10 +202,11 @@ def _analyze_token_value(
                         f'sensitive fields: {", ".join(found_sensitive)}'
                     ),
                     affected_url=url,
-                    proof_of_concept=f'Location: {location}\n\n' f'Sensitive fields found: {found_sensitive}\n' f'Payload: {
-                        json.dumps(
-                            payload_data,
-                            indent=2)}',
+                    proof_of_concept=(
+                        f'Location: {location}\n\n'
+                        f'Sensitive fields found: {found_sensitive}\n'
+                        f'Payload: {json.dumps(payload_data, indent=2)}'
+                    ),
                     remediation=(
                         'Never store sensitive data like passwords or API '
                         'keys in JWT tokens. JWT payloads are only '

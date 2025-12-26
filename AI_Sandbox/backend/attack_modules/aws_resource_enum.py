@@ -42,8 +42,7 @@ def enumerate_aws_resources(
                 ScanResult(
                     vuln_type='AWS Misconfiguration',
                     severity='INFO',
-                    title=('AWS Credentials Not Available for Resource '
-                           'Enumeration'),
+                    title='[SCANNER NOTE] AWS Credentials Not Available for Resource Enumeration',
                     description=(
                         'AWS resource enumeration requires valid AWS '
                         'credentials. No enumeration performed.'

@@ -18,7 +18,8 @@ logger = logging.getLogger(__name__)
 # Common directory/file wordlist for discovery
 COMMON_PATHS = [
     # Admin panels
-    'admin', 'administrator', 'admin.php', 'admin/', 'wp-admin/', 'phpmyadmin/',
+    'admin', 'administrator', 'admin.php', 'admin/', 'wp-admin/',
+    'phpmyadmin/',
     'cpanel', 'webadmin', 'controlpanel', 'adminpanel', 'admin-console',
 
     # API endpoints
@@ -82,13 +83,25 @@ def scan_directories(
     base_url = f"{parsed_url.scheme}://{parsed_url.netloc}"
 
     # Limit paths based on intensity
-    paths_to_test = COMMON_PATHS[:20] if intensity == 'active' else COMMON_PATHS
+    if intensity == 'passive':
+        limit = 10  # Low: minimal paths
+    elif intensity == 'active':
+        limit = 25  # Medium: moderate paths
+    else:  # aggressive
+        limit = None  # High: all paths
+    paths_to_test = COMMON_PATHS[:limit] if limit else COMMON_PATHS
 
     # Build full URL list
     test_urls = set()
     for path in paths_to_test:
-        # Try with and without extensions
-        for ext in EXTENSIONS[:3] if intensity == 'active' else EXTENSIONS:
+        # Try with and without extensions - Scale properly by intensity
+        if intensity == 'passive':
+            ext_list = EXTENSIONS[:2]  # Low: minimal extensions
+        elif intensity == 'active':
+            ext_list = EXTENSIONS[:4]  # Medium: moderate extensions  
+        else:  # aggressive
+            ext_list = EXTENSIONS  # High: all extensions
+        for ext in ext_list:
             test_url = urljoin(base_url, path + ext)
             test_urls.add(test_url)
 
@@ -170,10 +183,9 @@ def _test_path(test_url: str, session) -> ScanResult:
                 affected_url=test_url,
                 proof_of_concept=(
                     f'GET {test_url}\nHTTP {response.status_code}\n\n'
-                )
-                f'Content-Type: {content_type}\n'
-                f'Size: {len(response.content)} bytes\n'
-                f'Preview: {response.text[:200]}...',
+                    f'Content-Type: {content_type}\n'
+                    f'Size: {len(response.content)} bytes\n'
+                    f'Preview: {response.text[:200]}...'),
                 remediation=(
                     'Review discovered paths and ensure they should be '
                     'publicly accessible. Implement proper authentication and '
@@ -207,7 +219,8 @@ def _test_path(test_url: str, session) -> ScanResult:
                 vuln_type='Authentication Required',
                 severity='MEDIUM',
                 title=f'Auth Required: {test_url.split("/")[-1]}',
-                description='A resource requiring authentication was discovered.',
+                description=('A resource requiring authentication was '
+                             'discovered.'),
                 affected_url=test_url,
                 proof_of_concept=f'GET {test_url}\nHTTP 401 Unauthorized',
                 remediation='Ensure strong authentication is enforced.',

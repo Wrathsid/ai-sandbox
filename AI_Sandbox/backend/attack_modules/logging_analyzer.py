@@ -72,7 +72,8 @@ def analyze_logging(
                                 ScanResult(
                                     vuln_type='Security Logging',
                                     severity='MEDIUM',
-                                    title='Excessive Error Information Disclosure',
+                                    title=('Excessive Error Information '
+                                           'Disclosure'),
                                     description=(
                                         'The application exposes detailed '
                                         'error information including file '

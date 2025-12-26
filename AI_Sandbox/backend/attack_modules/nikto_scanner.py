@@ -1,6 +1,7 @@
 """
 Nikto-style Scanner Module
-Simulates Nikto checks for server misconfigurations, default files, and outdated software.
+Simulates Nikto checks for server misconfigurations, default files, and
+outdated software.
 """
 
 
@@ -72,10 +73,12 @@ def run_nikto_scan(target_url, session, **kwargs):
     # 2. Interesting File Enumeration (Nikto-style)
     # A small subset of common Nikto checks
     interesting_files = [
-        ('/robots.txt', 'Robots.txt found. Check for sensitive disallowed paths.'),
+        ('/robots.txt', 'Robots.txt found. Check for sensitive disallowed '
+         'paths.'),
         ('/sitemap.xml', 'Sitemap found. Enumerates site structure.'),
         ('/.env', 'CRITICAL: Environment file exposed! May contain secrets.'),
-        ('/.git/HEAD', 'CRITICAL: Git repository exposed! Source code leakage possible.'),
+        ('/.git/HEAD', 'CRITICAL: Git repository exposed! Source code '
+         'leakage possible.'),
         ('/admin/', 'Admin panel login page found.'),
         ('/backup/', 'Backup directory found.'),
         ('/config.php', 'Configuration file found.'),
@@ -125,7 +128,8 @@ def run_nikto_scan(target_url, session, **kwargs):
                         title=f"Interesting File Found: {path}",
                         description=f"{desc} (Status: 200 OK)",
                         affected_url=full_url,
-                        remediation="Remove the file if not needed, or restrict access permissions.",
+                        remediation=("Remove the file if not needed, or "
+                                     "restrict access permissions."),
                         proof_of_concept=f"curl -v {full_url}",
                         metasploit_modules=msf_modules))
         except Exception:

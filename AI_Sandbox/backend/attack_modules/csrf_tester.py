@@ -64,8 +64,12 @@ def test_csrf(
                         f'authenticated users.'
                     ),
                     affected_url=form['url'],
-                    proof_of_concept=f'Form action: {form["url"]}\nMethod: {form["method"].upper()}\n\n'
-                    f'No CSRF token field detected among inputs: {[i["name"] for i in form["inputs"]]}',
+                    proof_of_concept=(
+                        f'Form action: {form["url"]}\n'
+                        f'Method: {form["method"].upper()}\n\n'
+                        f'No CSRF token field detected among inputs: '
+                        f'{[i["name"] for i in form["inputs"]]}'
+                    ),
                     remediation=(
                         'Implement CSRF tokens (synchronizer token pattern). '
                         'Set SameSite=Strict or SameSite=Lax on session '
@@ -76,8 +80,7 @@ def test_csrf(
                     cwe_id='CWE-352'
                 ))
                 logger.warning(
-                    f"CSRF vulnerability: Missing token in form at {
-                        form['url']}")
+                    f"CSRF vulnerability: Missing token in form at {form['url']}")
 
     # Check cookies for SameSite attribute
     findings.extend(_check_cookie_security(session, target_url))
@@ -138,7 +141,10 @@ def _check_cookie_security(session, url: str) -> List[ScanResult]:
                             'vulnerable to CSRF attacks.'
                         ),
                         affected_url=url,
-                        proof_of_concept=f'Set-Cookie header does not include SameSite attribute:\n{set_cookies}',
+                        proof_of_concept=(
+                            f'Set-Cookie header does not include SameSite '
+                            f'attribute:\n{set_cookies}'
+                        ),
                         remediation=(
                             'Add SameSite=Strict or SameSite=Lax to all '
                             'session cookies. SameSite=Strict provides '
@@ -160,7 +166,10 @@ def _check_cookie_security(session, url: str) -> List[ScanResult]:
                             'HTTPS site.'
                         ),
                         affected_url=url,
-                        proof_of_concept=f'Set-Cookie header missing Secure flag:\n{set_cookies}',
+                        proof_of_concept=(
+                            f'Set-Cookie header missing Secure flag:\n'
+                            f'{set_cookies}'
+                        ),
                         remediation=(
                             'Add Secure flag to all cookies on HTTPS sites to '
                             'prevent transmission over unencrypted '
@@ -181,7 +190,10 @@ def _check_cookie_security(session, url: str) -> List[ScanResult]:
                             'making them accessible to JavaScript.'
                         ),
                         affected_url=url,
-                        proof_of_concept=f'Set-Cookie header missing HttpOnly flag:\n{set_cookies}',
+                        proof_of_concept=(
+                            f'Set-Cookie header missing HttpOnly flag:\n'
+                            f'{set_cookies}'
+                        ),
                         remediation=(
                             'Add HttpOnly flag to session cookies to prevent '
                             'XSS attacks from stealing session tokens.'

@@ -56,8 +56,7 @@ def analyze_certificate(target_url: str, session, **kwargs) -> list:
                         f"{abs(days_until_expiry)} days ago."
                     ),
                     affected_url=target_url,
-                    proof_of_concept=f"Not After: {
-                        cert['notAfter']}",
+                    proof_of_concept=f"Not After: {cert['notAfter']}",
                     remediation="Renew SSL certificate immediately.",
                     cvss_score=9.0,
                     cwe_id="CWE-298"))
@@ -67,18 +66,18 @@ def analyze_certificate(target_url: str, session, **kwargs) -> list:
                     vuln_type="Expiring Certificate",
                     severity="MEDIUM",
                     title="SSL Certificate Expiring Soon",
-                    description=f"SSL certificate expires in {days_until_expiry} days.",
+                    description=(f"SSL certificate expires in "
+                                 f"{days_until_expiry} days."),
                     affected_url=target_url,
-                    proof_of_concept=f"Not After: {
-                        cert['notAfter']}",
+                    proof_of_concept=f"Not After: {cert['notAfter']}",
                     remediation="Plan to renew SSL certificate.",
                     cvss_score=5.0))
 
         # Extract Subject Alternative Names (other domains on same cert)
         san_domains = []
         if 'subjectAltName' in cert:
-            san_domains = [name[1]
-                           for name in cert['subjectAltName'] if name[0] == 'DNS']
+            san_domains = [name[1] for name in cert['subjectAltName']
+                           if name[0] == 'DNS']
 
             if len(san_domains) > 1:
                 other_domains = [d for d in san_domains if d != domain]
@@ -136,10 +135,14 @@ def analyze_certificate(target_url: str, session, **kwargs) -> list:
                     vuln_type="TLS Configuration",
                     severity="INFO",
                     title=f"TLS Version: {version}",
-                    description=f"Using {version} with cipher {cipher_name} ({secret_bits} bits).",
+                    description=(f"Using {version} with cipher "
+                                 f"{cipher_name} ({secret_bits} bits)."),
                     affected_url=target_url,
-                    proof_of_concept=f"Protocol: {version}\nCipher: {cipher_name}\nStrength: {secret_bits} bits",
-                    remediation="Ensure TLS 1.2+ is used. Disable weak ciphers.",
+                    proof_of_concept=(
+                        f"Protocol: {version}\nCipher: {cipher_name}\n"
+                        f"Strength: {secret_bits} bits"),
+                    remediation=("Ensure TLS 1.2+ is used. Disable weak "
+                                 "ciphers."),
                     cvss_score=0.0))
 
             # Check for weak ciphers
@@ -150,7 +153,8 @@ def analyze_certificate(target_url: str, session, **kwargs) -> list:
                         vuln_type="Weak Cipher Suite",
                         severity="HIGH",
                         title="Weak TLS Cipher Detected",
-                        description=f"Server supports weak cipher: {cipher_name}",
+                        description=(f"Server supports weak cipher: "
+                                     f"{cipher_name}"),
                         affected_url=target_url,
                         proof_of_concept=f"Cipher: {cipher_name}",
                         remediation=(

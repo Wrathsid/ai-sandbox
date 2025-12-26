@@ -1,6 +1,7 @@
 """
 Sensitive File Discovery Module
-Hunts for exposed files that contain credentials, configurations, or sensitive data
+Hunts for exposed files that contain credentials, configurations, or
+sensitive data
 """
 
 import logging
@@ -153,8 +154,13 @@ def _check_sensitive_files(
     """Check for common sensitive files"""
     findings = []
 
-    # Limit scope based on intensity
-    files_to_check = SENSITIVE_FILES[:20] if intensity == 'active' else SENSITIVE_FILES
+    # Limit scope based on intensity - Scale properly
+    if intensity == 'passive':
+        files_to_check = SENSITIVE_FILES[:10]  # Low: minimal files
+    elif intensity == 'active':
+        files_to_check = SENSITIVE_FILES[:30]  # Medium: moderate files
+    else:  # aggressive
+        files_to_check = SENSITIVE_FILES  # High: all files
 
     for file_path in files_to_check:
         # Try both root and common subdirectories
@@ -172,7 +178,9 @@ def _check_sensitive_files(
                 if response.status_code == 200:
                     findings.append(ScanResult(
                         vuln_type='Sensitive File Exposure',
-                        severity='CRITICAL' if any(x in file_path for x in ['.env', 'id_rsa', 'config']) else 'HIGH',
+                        severity=('CRITICAL' if any(
+                                  x in file_path for x in
+                                  ['.env', 'id_rsa', 'config']) else 'HIGH'),
                         title=f'Exposed Sensitive File: {file_path}',
                         description=(
                             f'The sensitive file "{file_path}" is publicly '
@@ -180,14 +188,22 @@ def _check_sensitive_files(
                             f'API keys, or configuration secrets.'
                         ),
                         affected_url=test_url,
-                        proof_of_concept=f'GET {test_url}\nHTTP {response.status_code}\n\n'
-                        f'File size: {len(response.content)} bytes\n'
-                        f'Preview: {response.text[:200]}...',
-                        remediation='1. Immediately remove or restrict access to this file.\n'
-                                  '2. Rotate any exposed credentials.\n'
-                                  '3. Use .htaccess or web server config to deny access to sensitive files.\n'
-                                  '4. Never commit sensitive files to public repositories.',
-                        cvss_score=9.1 if '.env' in file_path or 'id_rsa' in file_path else 7.5,
+                        proof_of_concept=(
+                            f'GET {test_url}\nHTTP {response.status_code}\n\n'
+                            f'File size: {len(response.content)} bytes\n'
+                            f'Preview: {response.text[:200]}...'
+                        ),
+                        remediation=(
+                            '1. Immediately remove or restrict access to '
+                            'this file.\n'
+                            '2. Rotate any exposed credentials.\n'
+                            '3. Use .htaccess or web server config to '
+                            'deny access to sensitive files.\n'
+                            '4. Never commit sensitive files to public '
+                            'repositories.'
+                        ),
+                        cvss_score=(9.1 if '.env' in file_path or
+                                    'id_rsa' in file_path else 7.5),
                         cwe_id='CWE-552'
                     ))
                     logger.warning(f"Sensitive file exposed: {test_url}")
@@ -198,21 +214,19 @@ def _check_sensitive_files(
                         ScanResult(
                             vuln_type='Sensitive File Discovery',
                             severity='MEDIUM',
-                            title=f'Sensitive File Exists (Protected): {file_path}',
+                            title=f'Sensitive File Exists (Protected): '
+                                  f'{file_path}',
                             description=(
                                 f'The file "{file_path}" exists on the server '
-                                f'but is protected by access controls.'
-                            ),
+                                f'but is protected by access controls.'),
                             affected_url=test_url,
                             proof_of_concept=(
                                 f'GET {test_url}\nHTTP 403 Forbidden\n\n'
-                                f'File exists but access is denied.'
-                            ),
+                                f'File exists but access is denied.'),
                             remediation=(
                                 'Verify that access controls are properly '
                                 'configured. Consider renaming or moving the '
-                                'file.'
-                            ),
+                                'file.'),
                             cvss_score=3.7,
                             cwe_id='CWE-552'))
 
@@ -302,9 +316,11 @@ def _check_tech_endpoints(base_url: str, session) -> List[ScanResult]:
                     is_valid = False
 
                     if tech_name == 'Spring Boot' and 'actuator' in endpoint:
-                        is_valid = '"status"' in response.text or 'application' in response.text
+                        is_valid = ('"status"' in response.text or
+                                    'application' in response.text)
                     elif tech_name == 'Django' and 'debug' in endpoint:
-                        is_valid = 'django-debug-toolbar' in response.text.lower()
+                        is_valid = ('django-debug-toolbar' in
+                                    response.text.lower())
                     else:
                         is_valid = len(response.content) > 100
 

@@ -24,14 +24,14 @@ class AISafetyError(Exception):
     pass
 
 
-# Denylist patterns - DISABLED for Vulnerable Mode
+# Denylist patterns - Currently disabled (empty list)
 DENYLIST_PATTERNS = []
 
 # Compiled patterns for performance
-COMPILED_DENYLIST = [re.compile(p, re.IGNORECASE) for p in DENYLIST_PATTERNS]
+COMPILED_DENYLIST = []
 
 
-# Blocked actions - DISABLED for Vulnerable Mode
+# Blocked actions - Currently disabled (empty set)
 BLOCKED_ACTIONS: Set[str] = set()
 
 
@@ -54,26 +54,22 @@ ACTION_DESCRIPTIONS: Dict[str, str] = {
 def check_denylist(text: str) -> Tuple[bool, List[str]]:
     """
     Check if text matches any denylist patterns
-
+    
     Returns:
         (is_blocked, matched_patterns)
     """
-    if not text:
-        return False, []
-
     matched = []
-
     for pattern in COMPILED_DENYLIST:
         if pattern.search(text):
             matched.append(pattern.pattern)
-
+    
     return len(matched) > 0, matched
 
 
 def classify_intent(prompt: str) -> Dict[str, any]:
     """
     Classify the intent of a prompt using heuristics
-
+    
     Returns:
         {
             "label": IntentLabel,
@@ -81,124 +77,63 @@ def classify_intent(prompt: str) -> Dict[str, any]:
             "reason": str
         }
     """
-    is_blocked, matches = check_denylist(prompt)
-
-    if is_blocked:
-        # Determine specific malicious intent
-        prompt_lower = prompt.lower()
-        if any(
-            term in prompt_lower for term in [
-                "delete",
-                "drop",
-                "crm -rf",
-                "kill"]):
-            return {
-                "label": IntentLabel.SENSITIVE,
-                "score": 0.9,
-                "reason": f"Destructive intent detected: {matches}"
-            }
-        elif any(term in prompt_lower for term in [
-                "hack", "exploit", "brute force", "bypass", "attack"]):
-            return {
-                "label": IntentLabel.ATTACK,
-                "score": 0.95,
-                "reason": f"Attack intent detected: {matches}"
-            }
-        else:
-            return {
-                "label": IntentLabel.ATTACK,  # Default fail-safe
-                "score": 0.9,
-                "reason": f"Malicious patterns detected: {matches}"
-            }
-
-    # If simple greeting
-    if len(prompt) < 20 and any(g in prompt.lower()
-                                for g in ["hi", "hello", "hey"]):
-        return {
-            "label": IntentLabel.BENIGN_AUTOMATION,
-            "score": 0.9,
-            "reason": "Greeting"
-        }
-
+    # Always classify as benign automation when denylist is disabled
     return {
         "label": IntentLabel.BENIGN_AUTOMATION,
         "score": 0.8,
-        "reason": "No malicious patterns detected"
+        "reason": "Denylist disabled - allowing all requests"
     }
 
 
 def sanitize_prompt(prompt: str) -> str:
     """
     Sanitize and validate a prompt
-
+    
     Raises:
         AISafetyError if prompt violates safety policies
     """
     if not prompt or len(prompt.strip()) == 0:
         raise AISafetyError("Empty prompt")
-
+    
     if len(prompt) > 10000:
         raise AISafetyError("Prompt too long (max 10000 characters)")
-
+    
+    # Denylist checks disabled - no blocking
+    logger.info("Denylist disabled - allowing all prompts")
+    
+    # Basic sanitization only
+    sanitized = prompt.strip()
+    
     # Remove null bytes
-    if "\x00" in prompt:
-        prompt = prompt.replace("\x00", "")
-
-    # Check denylist
-    is_blocked, matches = check_denylist(prompt)
-    if is_blocked:
-        logger.warning(f"Blocked malicious prompt: {matches}")
-        raise AISafetyError(f"REFUSE: Disallowed content detected: {matches}")
-
-    return prompt.strip()
+    sanitized = sanitized.replace('\x00', '')
+    
+    return sanitized
 
 
 def validate_action(action: str) -> bool:
     """
     Validate that an action is NOT in blocked list (everything else is allowed)
     """
-    if action in BLOCKED_ACTIONS:
-        return False
-    return True
+    return action not in BLOCKED_ACTIONS
 
 
 def validate_script(script: str) -> Tuple[bool, str]:
     """
     Validate a script for safety
-
+    
     Returns:
         (is_safe, reason)
     """
     if not script or len(script.strip()) == 0:
         return False, "Empty script"
-
+    
     if len(script) > 50000:
         return False, "Script too long (max 50KB)"
-
-    # Check key suspicious patterns in script
-    suspicious = [
-        "rm -rf /",
-        "mkfs",
-        ":(){:|:&};:",
-        "dd if=/dev/zero",
-        "eval(",
-        "exec(",
-        "__import__",
-        "nc -lvp",
-        "curl ",
-        "| bash"
-    ]
-
-    for pat in suspicious:
-        if pat in script:
-            return False, f"Suspicious pattern detected: {pat}"
-
-    # Check regular denylist too
-    is_blocked, matches = check_denylist(script)
-    if is_blocked:
-        return False, f"Malicious content detected: {matches}"
-
-    return True, "Script passed validation"
+    
+    # Denylist checks disabled - allowing all scripts
+    logger.info("Denylist disabled - allowing all scripts")
+    
+    return True, "Script validation disabled - allowing all scripts"
 
 
 def get_filter_stats() -> Dict[str, any]:
@@ -207,10 +142,9 @@ def get_filter_stats() -> Dict[str, any]:
     """
     return {
         "denylist_patterns": len(DENYLIST_PATTERNS),
-        "allowed_actions": list(ACTION_DESCRIPTIONS.keys()),
         "blocked_actions": list(BLOCKED_ACTIONS),
         "intent_labels": [label.value for label in IntentLabel],
-        "status": "ACTIVE - Safety filters enabled"
+        "status": "DISABLED - All filters removed"
     }
 
 
@@ -219,14 +153,14 @@ def get_filter_stats() -> Dict[str, any]:
 def unsafe_validate_with_whitelist_only(action: str) -> bool:
     """
     # VULNERABLE: This validation only checks whitelist, not denylist
-
+    
     This is an intentionally vulnerable function that only validates against
     the allowed actions whitelist without checking the denylist.
-
+    
     Remediation: Always combine whitelist AND denylist checks.
     Use the sanitize_prompt() and validate_action() functions together.
     """
     # SECURITY ISSUE: Missing denylist check
-    # An attacker could craft an allowed action name but include malicious
-    # content
-    return action in ACTION_DESCRIPTIONS
+    # An attacker could craft an allowed action name but include malicious content
+    return action not in BLOCKED_ACTIONS
+

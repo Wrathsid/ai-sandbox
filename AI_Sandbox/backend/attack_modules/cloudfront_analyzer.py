@@ -57,8 +57,8 @@ def analyze_cloudfront(target_url: str, session, **kwargs) -> list:
                 severity="INFO",
                 title="CloudFront Distribution Detected",
                 description=(
-                    f"Target is using AWS CloudFront CDN. Headers: {
-                    ', '.join(cloudfront_headers)}"
+                        f"Target is using AWS CloudFront CDN. Headers: "
+                        f"{', '.join(cloudfront_headers)}"
                 ),
                 affected_url=target_url,
                 proof_of_concept="\n".join(cloudfront_headers),
@@ -77,7 +77,8 @@ def analyze_cloudfront(target_url: str, session, **kwargs) -> list:
                 timeout=5,
                 verify=False,
                 allow_redirects=False)
-            if http_response.status_code != 301 and http_response.status_code != 302:
+            if (http_response.status_code != 301 and
+                    http_response.status_code != 302):
                 findings.append(
                     ScanResult(
                         vuln_type="CloudFront Misconfiguration",
@@ -90,8 +91,7 @@ def analyze_cloudfront(target_url: str, session, **kwargs) -> list:
                         affected_url=target_url.replace(
                             'https://',
                             'http://'),
-                        proof_of_concept=f"HTTP Request: {
-                            http_response.status_code}",
+                        proof_of_concept=f"HTTP Request: {http_response.status_code}",
                         remediation=(
                             "Configure CloudFront to redirect all HTTP "
                             "traffic to HTTPS."
@@ -146,8 +146,7 @@ def analyze_cloudfront(target_url: str, session, **kwargs) -> list:
                             "responses."
                         ),
                         affected_url=invalid_url,
-                        proof_of_concept=f"Request ID: {
-                            dist_id_match.group(1)}",
+                        proof_of_concept=f"Request ID: {dist_id_match.group(1)}",
                         remediation=(
                             "This is normal CloudFront behavior. Ensure "
                             "custom error pages are configured."

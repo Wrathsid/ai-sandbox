@@ -98,13 +98,19 @@ def enumerate_subdomains(
         subdomains_to_check = common_subdomains
 
     discovered_subdomains = []
+    
+    # Configure DNS resolver with timeout to prevent hanging
+    resolver = dns.resolver.Resolver()
+    resolver.timeout = 2.0  # 2 second timeout per query
+    resolver.lifetime = 2.0  # Total time including retries
+
 
     for subdomain in subdomains_to_check:
         full_domain = f"{subdomain}.{domain}"
 
         try:
             # Try DNS resolution
-            answers = dns.resolver.resolve(full_domain, 'A')
+            answers = resolver.resolve(full_domain, 'A')
             ip_addresses = [str(rdata) for rdata in answers]
 
             discovered_subdomains.append({
@@ -158,8 +164,7 @@ def enumerate_subdomains(
                     title=f"Subdomain Found: {full_domain}",
                     description=description,
                     affected_url=aff_url,
-                    proof_of_concept=f"nslookup {full_domain}\n{
-                        ', '.join(ip_addresses)}",
+                    proof_of_concept=f"nslookup {full_domain}\n{', '.join(ip_addresses)}",
                     remediation=(
                         "Review if this subdomain should be publicly "
                         "accessible. Ensure it follows security best "

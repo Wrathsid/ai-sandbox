@@ -276,8 +276,7 @@ def _generate_escalation_proof(
     admin_paths = [p for p in escalation_paths if p.get('admin', False)]
     if admin_paths:
         proof_parts.append(
-            f"\n⚠️ CRITICAL: {
-                len(admin_paths)} path(s) lead to ADMIN access!\n")
+            f"\n⚠️ CRITICAL: {len(admin_paths)} path(s) lead to ADMIN access!\n")
 
     for i, path in enumerate(escalation_paths[:10], 1):
         proof_parts.append(f"\n{i}. {path['type']}")

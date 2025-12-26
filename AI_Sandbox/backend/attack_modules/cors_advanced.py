@@ -63,9 +63,10 @@ def test_advanced_cors(
                         'Credentials'
                     ),
                     description=(
-                        f'The server reflects the Origin header "{origin}" and '
-                        f'allows credentials. This allows any website to make '
-                        f'authenticated requests on behalf of users.'
+                        f'The server reflects the Origin header "{origin}" '
+                        f'and allows credentials. This allows any '
+                        f'website to make authenticated requests on '
+                        f'behalf of users.'
                     ),
                     affected_url=target_url,
                     proof_of_concept=(
@@ -136,8 +137,10 @@ def test_advanced_cors(
                     f'Access-Control-Allow-Origin: null\n\n'
                     f'Exploit:\n'
                     f'<iframe sandbox="allow-scripts allow-top-navigation" '
-                    f'src="data:text/html,<script>fetch(\'{target_url}\')...</script>"></iframe>',
-                    remediation='Never allow "null" as a valid origin. Block it explicitly.',
+                    f'src="data:text/html,<script>fetch(\'{target_url}\')...'
+                    f'</script>"></iframe>',
+                    remediation=('Never allow "null" as a valid origin. '
+                                 'Block it explicitly.'),
                     cvss_score=7.5,
                     cwe_id='CWE-942'
                 ))

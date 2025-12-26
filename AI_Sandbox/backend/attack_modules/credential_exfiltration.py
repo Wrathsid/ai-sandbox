@@ -3,7 +3,6 @@ Credential Exfiltration Module
 Demonstrates credential theft techniques for security awareness
 """
 
-import os
 import re
 import logging
 from typing import List, Dict
@@ -30,20 +29,16 @@ def exfiltrate_credentials(
     logger.info("Running credential exfiltration simulation")
 
     try:
-        # Simulate credential discovery (educational demonstration)
+        # Only scan the TARGET website for exposed credentials
+        # NEVER scan the scanner's own environment
         discovered_credentials = []
 
-        # 1. Check environment variables (simulation)
-        env_credentials = _check_environment_variables()
-        if env_credentials:
-            discovered_credentials.extend(env_credentials)
-
-        # 2. Check for exposed credentials in target responses
+        # 1. Check for exposed credentials in target responses
         response_credentials = _check_target_responses(target_url, session)
         if response_credentials:
             discovered_credentials.extend(response_credentials)
 
-        # 3. Check for credential patterns in URLs
+        # 2. Check for credential patterns in URLs
         url_credentials = _check_url_patterns(crawled_urls)
         if url_credentials:
             discovered_credentials.extend(url_credentials)
@@ -88,33 +83,10 @@ def exfiltrate_credentials(
     return findings
 
 
-def _check_environment_variables() -> List[Dict]:
-    """Check for credentials in environment variables (simulation)"""
-    credentials = []
-
-    # Common credential patterns in environment
-    sensitive_patterns = [
-        ('AWS_ACCESS_KEY_ID', 'AWS Access Key'),
-        ('AWS_SECRET_ACCESS_KEY', 'AWS Secret Key'),
-        ('DATABASE_PASSWORD', 'Database Password'),
-        ('API_KEY', 'API Key'),
-        ('SECRET_KEY', 'Secret Key'),
-        ('PRIVATE_KEY', 'Private Key'),
-        ('GEMINI_API_KEY', 'API Key'),
-    ]
-
-    for env_var, cred_type in sensitive_patterns:
-        if env_var in os.environ:
-            value = os.environ[env_var]
-            # Don't expose actual values, just note they exist
-            credentials.append({
-                'type': cred_type,
-                'source': f'Environment Variable: {env_var}',
-                'exposed': True,
-                'length': len(value) if value else 0
-            })
-
-    return credentials
+# REMOVED: _check_environment_variables()
+# This function was fundamentally flawed - it checked the SCANNER's environment,
+# not the target website. This caused false positives.
+# Credential detection should ONLY check the target website's exposed endpoints.
 
 
 def _check_target_responses(target_url: str, session) -> List[Dict]:

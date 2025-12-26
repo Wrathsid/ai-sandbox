@@ -3,7 +3,7 @@ import React, { memo, useMemo } from 'react';
 // Memoized Job Card Component for better performance
 export const MemoizedJobCard = memo(({ job, onSelect, getStatusColor }) => {
   const handleClick = useMemo(() => () => onSelect(job), [job, onSelect]);
-
+  
   return (
     <div
       onClick={handleClick}
@@ -25,29 +25,29 @@ MemoizedJobCard.displayName = 'MemoizedJobCard';
 export const MemoizedStatusInfo = memo(({ status }) => {
   const statusInfo = useMemo(() => {
     switch (status) {
-      case 'completed':
-        return {
-          color: 'bg-green-500',
-          icon: '✓',
-          textColor: 'text-green-300'
+      case 'completed': 
+        return { 
+          color: 'bg-green-500', 
+          icon: '✓', 
+          textColor: 'text-green-300' 
         };
-      case 'failed':
-        return {
-          color: 'bg-red-500',
-          icon: '✗',
-          textColor: 'text-red-300'
+      case 'failed': 
+        return { 
+          color: 'bg-red-500', 
+          icon: '✗', 
+          textColor: 'text-red-300' 
         };
-      case 'running':
-        return {
-          color: 'bg-blue-500',
-          icon: '⟳',
-          textColor: 'text-blue-300'
+      case 'running': 
+        return { 
+          color: 'bg-blue-500', 
+          icon: '⟳', 
+          textColor: 'text-blue-300' 
         };
-      default:
-        return {
-          color: 'bg-yellow-500',
-          icon: '⏱',
-          textColor: 'text-yellow-300'
+      default: 
+        return { 
+          color: 'bg-yellow-500', 
+          icon: '⏱', 
+          textColor: 'text-yellow-300' 
         };
     }
   }, [status]);
@@ -59,42 +59,10 @@ MemoizedStatusInfo.displayName = 'MemoizedStatusInfo';
 
 // Performance optimized scroll container
 export const OptimizedScrollContainer = memo(({ children, className = '', maxHeight = '28rem' }) => {
-  const containerRef = React.useRef(null);
-  const scrollPosRef = React.useRef(0);
-
-  // Capture scroll position before updates
-  React.useEffect(() => {
-    const container = containerRef.current;
-    if (!container) return;
-
-    const handleScroll = () => {
-      scrollPosRef.current = container.scrollTop;
-    };
-
-    container.addEventListener('scroll', handleScroll);
-    return () => container.removeEventListener('scroll', handleScroll);
-  }, []);
-
-  // Restore scroll position after updates (if needed)
-  React.useLayoutEffect(() => {
-    if (containerRef.current) {
-      // If we want to stay at the bottom, logic would go here.
-      // But for "prevent jumping up", we just ensure we stay where we were (which is default behavior, 
-      // but if something was resetting it, we can force it back).
-      // However, usually "jumping up" means the component unmounted.
-      // Let's verify we aren't unmounting.
-      // If we are strictly preserving:
-      if (containerRef.current.scrollTop !== scrollPosRef.current && scrollPosRef.current > 0) {
-        containerRef.current.scrollTop = scrollPosRef.current;
-      }
-    }
-  });
-
   return (
-    <div
-      ref={containerRef}
-      className={`space-y-2 max-h-[${maxHeight}] overflow-y-auto smooth-scroll pr-2 ${className}`}
-      style={{
+    <div 
+      className={`space-y-2 max-h-[${maxHeight}] smooth-scroll pr-2 ${className}`}
+      style={{ 
         scrollbarWidth: 'thin',
         scrollbarColor: 'rgba(71, 85, 105, 0.6) transparent'
       }}
@@ -126,14 +94,14 @@ export const useDebounce = (value, delay) => {
 // Virtual scrolling hook for large lists
 export const useVirtualScroll = (items, itemHeight, containerHeight) => {
   const [scrollTop, setScrollTop] = React.useState(0);
-
+  
   const visibleItems = React.useMemo(() => {
     const startIndex = Math.floor(scrollTop / itemHeight);
     const endIndex = Math.min(
       startIndex + Math.ceil(containerHeight / itemHeight) + 1,
       items.length
     );
-
+    
     return items.slice(startIndex, endIndex).map((item, index) => ({
       ...item,
       index: startIndex + index

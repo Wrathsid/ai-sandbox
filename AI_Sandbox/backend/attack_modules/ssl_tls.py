@@ -40,10 +40,10 @@ def analyze_ssl_tls(
                     'transmission unencrypted.'
                 ),
                 affected_url=target_url,
-                proof_of_concept=f'URL scheme: {
-                    parsed.scheme}',
-                remediation='Implement HTTPS with a valid SSL/TLS certificate. '
-                'Redirect all HTTP traffic to HTTPS. Set HSTS header.',
+                proof_of_concept=f'URL scheme: {parsed.scheme}',
+                remediation=('Implement HTTPS with a valid SSL/TLS '
+                             'certificate. Redirect all HTTP traffic to '
+                             'HTTPS. Set HSTS header.'),
                 cvss_score=7.5,
                 cwe_id='CWE-319'))
         return findings
@@ -133,10 +133,13 @@ def analyze_ssl_tls(
                                     vuln_type='SSL/TLS Certificate',
                                     severity='CRITICAL',
                                     title='Expired SSL Certificate',
-                                    description='The SSL certificate has expired.',
+                                    description=('The SSL certificate has '
+                                                 'expired.'),
                                     affected_url=target_url,
-                                    proof_of_concept=f'Certificate expired on: {not_after}',
-                                    remediation='Renew the SSL certificate immediately.',
+                                    proof_of_concept=(f'Certificate expired '
+                                                      f'on: {not_after}'),
+                                    remediation=('Renew the SSL certificate '
+                                                 'immediately.'),
                                     cvss_score=9.1,
                                     cwe_id='CWE-295'))
                         elif days_until_expiry < 30:
@@ -145,23 +148,91 @@ def analyze_ssl_tls(
                                     vuln_type='SSL/TLS Certificate',
                                     severity='MEDIUM',
                                     title='SSL Certificate Expiring Soon',
-                                    description=f'The SSL certificate will expire in {days_until_expiry} days.',
+                                    description=(f'The SSL certificate will '
+                                                 f'expire in '
+                                                 f'{days_until_expiry} '
+                                                 f'days.'),
                                     affected_url=target_url,
-                                    proof_of_concept=f'Certificate expires on: {not_after}',
-                                    remediation='Renew the SSL certificate before expiration.',
+                                    proof_of_concept=(f'Certificate expires '
+                                                      f'on: {not_after}'),
+                                    remediation=('Renew the SSL certificate '
+                                                 'before expiration.'),
                                     cvss_score=5.3,
                                     cwe_id='CWE-295'))
 
+    except ssl.SSLCertVerificationError as e:
+        # Certificate verification failed - self-signed, expired, or untrusted
+        severity = 'HIGH'
+        title = 'Invalid SSL Certificate'
+        description = str(e)
+        
+        # Determine specific issue
+        if 'self signed certificate' in str(e).lower():
+            title = 'Self-Signed SSL Certificate'
+            description = (
+                'The server is using a self-signed certificate that is not '
+                'trusted by browsers. This makes the site vulnerable to '
+                'man-in-the-middle attacks.')
+        elif 'certificate has expired' in str(e).lower():
+            title = 'Expired SSL Certificate'
+            severity = 'CRITICAL'
+            description = (
+                'The SSL certificate has expired and is no longer valid.')
+        elif 'hostname' in str(e).lower() or 'name mismatch' in str(e).lower():
+            title = 'SSL Certificate Hostname Mismatch'
+            description = (
+                'The SSL certificate was issued for a different hostname. '
+                'This could indicate a misconfiguration or attack.')
+
+        findings.append(ScanResult(
+            vuln_type='SSL/TLS Certificate',
+            severity=severity,
+            title=title,
+            description=description,
+            affected_url=target_url,
+            proof_of_concept=f'SSL verification error: {str(e)}',
+            remediation=(
+                'Use a valid SSL certificate from a trusted Certificate '
+                'Authority (CA). For production: use Let\'s Encrypt or a '
+                'commercial CA. Ensure certificate matches the hostname.'),
+            cvss_score=7.5,
+            cwe_id='CWE-295'
+        ))
     except ssl.SSLError as e:
+        # Other SSL errors (protocol issues, cipher problems, etc.)
+        error_msg = str(e).lower()
+        severity = 'MEDIUM'
+
+        if 'certificate verify failed' in error_msg:
+            severity = 'LOW'
+            title = 'Certificate Verification Failed'
+            description = (
+                'The scanner was unable to verify the SSL certificate chain. '
+                'This may indicate: (1) self-signed certificate, (2) incomplete certificate chain from server, '
+                '(3) scanner trust store limitations, or (4) intermediate CA issues. '
+                '**Manual verification required.** For AWS ALB with ACM certificates, this is likely '
+                'a scanner issue, not a real problem.')
+            remediation = (
+                'Verify certificate manually:\n'
+                '1.Check in web browser (shows green lock if valid)\n'
+                '2. Use: openssl s_client -connect {hostname}:443 -showcerts\n'
+                '3. Check AWS Certificate Manager console if using AWS\n'
+                '4. If certificate is genuinely invalid, replace with trusted CA certificate')
+        else:
+            title = 'SSL/TLS Configuration Error'
+            description = f'SSL/TLS connection error: {str(e)}'
+
         findings.append(ScanResult(
             vuln_type='SSL/TLS Configuration',
-            severity='MEDIUM',
-            title='SSL/TLS Error',
-            description=f'SSL/TLS connection error: {str(e)}',
+            severity=severity,
+            title=title,
+            description=description,
             affected_url=target_url,
             proof_of_concept=str(e),
-            remediation='Review and fix SSL/TLS configuration.',
-            cvss_score=5.3,
+            remediation=(
+                'Review and fix SSL/TLS configuration. Ensure valid '
+                'certificate and proper TLS settings.'),
+            cvss_score=5.3 if severity == 'MEDIUM' else 7.5,
             cwe_id='CWE-295'
         ))
     except Exception as e:

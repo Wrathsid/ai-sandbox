@@ -12,33 +12,53 @@ logger = logging.getLogger(__name__)
 
 # Security headers and their recommended configurations
 SECURITY_HEADERS = {'Content-Security-Policy': {'severity': 'MEDIUM',
-                                                'description': 'Content Security Policy helps prevent XSS attacks',
+                                                'description': (
+                                                    'Content Security Policy '
+                                                    'helps prevent XSS '
+                                                    'attacks'),
                                                 'recommendation': (
                                                     "default-src 'self'; "
                                                     "script-src 'self'; "
                                                     "object-src 'none';"
                                                 )},
                     'X-Frame-Options': {'severity': 'MEDIUM',
-                                        'description': 'Protects against clickjacking attacks',
-                                        'recommendation': 'SAMEORIGIN or DENY'},
+                                        'description': ('Protects against '
+                                                        'clickjacking '
+                                                        'attacks'),
+                                        'recommendation': ('SAMEORIGIN or '
+                                                           'DENY')},
                     'X-Content-Type-Options': {'severity': 'LOW',
-                                               'description': 'Prevents MIME type sniffing',
+                                               'description': ('Prevents '
+                                                               'MIME type '
+                                                               'sniffing'),
                                                'recommendation': 'nosniff'},
                     'Strict-Transport-Security': {'severity': 'HIGH',
-                                                  'description': 'Enforces HTTPS connections',
+                                                  'description': (
+                                                      'Enforces HTTPS '
+                                                      'connections'),
                                                   'recommendation': (
                                                       'max-age=31536000; '
                                                       'includeSubDomains'
                                                   )},
                     'X-XSS-Protection': {'severity': 'LOW',
-                                         'description': 'Enables XSS filtering in older browsers',
+                                         'description': ('Enables XSS '
+                                                         'filtering in older '
+                                                         'browsers'),
                                          'recommendation': '1; mode=block'},
                     'Referrer-Policy': {'severity': 'LOW',
-                                        'description': 'Controls referrer information',
-                                        'recommendation': 'strict-origin-when-cross-origin'},
+                                        'description': (
+                                            'Controls referrer information'),
+                                        'recommendation': (
+                                            'strict-origin-when-'
+                                            'cross-origin')},
                     'Permissions-Policy': {'severity': 'LOW',
-                                           'description': 'Controls which browser features can be used',
-                                           'recommendation': 'geolocation=(), microphone=(), camera=()'}}
+                                           'description': (
+                                               'Controls which browser '
+                                               'features can be used'),
+                                           'recommendation': (
+                                               'geolocation=(), '
+                                               'microphone=(), '
+                                               'camera=()')}}
 
 
 def _detect_infrastructure(url: str) -> dict:
@@ -51,7 +71,8 @@ def _detect_infrastructure(url: str) -> dict:
     url_lower = url.lower()
 
     # AWS Detection patterns
-    if '.elb.amazonaws.com' in url_lower or 'elasticloadbalancing' in url_lower:
+    if ('.elb.amazonaws.com' in url_lower or
+            'elasticloadbalancing' in url_lower):
         return {'type': 'aws_alb', 'detected': True,
                 'service': 'Application Load Balancer'}
     elif '.cloudfront.net' in url_lower:
@@ -78,7 +99,8 @@ def _generate_aws_remediation(
         recommendation: str,
         target_url: str) -> str:
     """
-    Generate AWS-specific remediation steps with detailed implementation guidance
+    Generate AWS-specific remediation steps with detailed implementation
+    guidance
 
     Args:
         header_name: Name of the security header
@@ -101,9 +123,7 @@ def _generate_aws_remediation(
     remediation_parts = []
 
     # Header
-    remediation_parts.append(
-        f"AWS Infrastructure Detected: {
-            infra['service']}")
+    remediation_parts.append(f"AWS Infrastructure Detected: {infra['service']}")
     remediation_parts.append("")
     remediation_parts.append(
         "⚠️ Important: AWS Load Balancers cannot add custom response headers "
@@ -177,8 +197,7 @@ def _generate_aws_remediation(
     remediation_parts.append(
         "  const response = event.Records[0].cf.response;")
     remediation_parts.append(
-        f"  response.headers['{
-            header_name.lower()}'] = [{{")
+        f"  response.headers['{header_name.lower()}'] = [{{")
     remediation_parts.append(f"    key: '{header_name}',")
     remediation_parts.append(f"    value: '{recommendation}'")
     remediation_parts.append("  }];")
@@ -233,11 +252,13 @@ def check_security_headers(
                         vuln_type='Missing Security Header',
                         severity=header_info['severity'],
                         title=f'Missing {header_name} Header',
-                        description=f'{
-                            header_info["description"]}. This header is not set.',
+                        description=(f'{header_info["description"]}. This '
+                                     f'header is not set.'),
                         affected_url=target_url,
-                        proof_of_concept=f'Response headers:\n{
-                            dict(headers)}\n\n' f'{header_name} header is missing.',
+                        proof_of_concept=(
+                            f'Response headers:\n{dict(headers)}\n\n'
+                            f'{header_name} header is missing.'
+                        ),
                         remediation=_generate_aws_remediation(
                             header_name,
                             header_info['recommendation'],
@@ -254,16 +275,34 @@ def check_security_headers(
             'X-AspNetMvc-Version']
         for header in disclosure_headers:
             if header in headers:
+                # Check if this is AWS ALB server header (cannot be changed)
+                is_aws_alb = (header == 'Server' and 'awselb' in headers[header].lower())
+                
+                remediation_text = (
+                    f'**AWS Limitation**: The Server header "awselb/2.0" is automatically '
+                    f'set by AWS Application Load Balancer and cannot be removed or modified. '
+                    f'This is not actionable.'
+                ) if is_aws_alb else (
+                    f'Remove or obfuscate the {header} header to reduce information leakage. '
+                    f'Configure your web server or application framework to suppress this header.'
+                )
+                
+                description_text = (
+                    f'The {header} header reveals server information: {headers[header]}. '
+                    f'Note: This is an AWS ALB default header that cannot be changed.'
+                ) if is_aws_alb else (
+                    f'The {header} header reveals server/framework information that could aid attackers.'
+                )
+                
                 findings.append(
                     ScanResult(
                         vuln_type='Information Disclosure',
                         severity='INFO',
-                        title=f'Server Information Disclosure: {header}',
-                        description=f'The {header} header reveals server/framework information that could aid attackers.',
+                        title=f'Server Information Disclosure: {header}' + (' (AWS Default)' if is_aws_alb else ''),
+                        description=description_text,
                         affected_url=target_url,
-                        proof_of_concept=f'{header}: {
-                            headers[header]}',
-                        remediation=f'Remove or obfuscate the {header} header to reduce information leakage.',
+                        proof_of_concept=f'{header}: {headers[header]}',
+                        remediation=remediation_text,
                         cvss_score=0.0,
                         cwe_id='CWE-200'))
 
@@ -276,10 +315,13 @@ def check_security_headers(
                         vuln_type='CORS Misconfiguration',
                         severity='MEDIUM',
                         title='Overly Permissive CORS Policy',
-                        description='Access-Control-Allow-Origin is set to wildcard (*), allowing any origin.',
+                        description=('Access-Control-Allow-Origin is set to '
+                                     'wildcard (*), allowing any origin.'),
                         affected_url=target_url,
-                        proof_of_concept=f'Access-Control-Allow-Origin: {cors_value}',
-                        remediation='Restrict CORS to specific trusted origins instead of using wildcard.',
+                        proof_of_concept=(
+                            f'Access-Control-Allow-Origin: {cors_value}'),
+                        remediation=('Restrict CORS to specific trusted '
+                                     'origins instead of using wildcard.'),
                         cvss_score=5.3,
                         cwe_id='CWE-942'))
 

@@ -39,8 +39,8 @@ def test_access_control(
             '..%252f..%252f..%252fetc%252fpasswd',
         ]
 
-        for payload in path_traversal_payloads[:
-                                               3 if intensity == 'passive' else 5]:
+        limit = 3 if intensity == 'passive' else 5
+        for payload in path_traversal_payloads[:limit]:
             try:
                 test_url = f"{target_url}/{payload}"
                 response = session.get(test_url, timeout=10, verify=False)
@@ -95,7 +95,8 @@ def test_access_control(
                             ScanResult(
                                 vuln_type='Broken Access Control',
                                 severity='HIGH',
-                                title='Potential IDOR (Insecure Direct Object Reference)',
+                                title=('Potential IDOR (Insecure Direct '
+                                       'Object Reference)'),
                                 description=(
                                     'The application may allow accessing '
                                     'other users\' resources by manipulating '

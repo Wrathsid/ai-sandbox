@@ -250,7 +250,8 @@ def test_api_security(
                                     'Sent 50 requests rapidly\nAll requests '
                                     'processed without rate limiting'
                                 ),
-                                remediation='''1. Implement rate limiting per IP/user
+                                remediation='''1. Implement rate limiting per
+                                IP/user
 2. Use sliding window or token bucket algorithms
 3. Return 429 Too Many Requests status
 4. Include Retry-After header
@@ -287,9 +288,11 @@ def test_api_security(
                                         if any(sf in key.lower()
                                                for sf in sensitive_fields):
                                             found_sensitive.append(
-                                                f"{path}.{key}" if path else key)
+                                                f"{path}.{key}" if path else
+                                                key)
                                         check_sensitive(
-                                            value, f"{path}.{key}" if path else key)
+                                            value, f"{path}.{key}" if path else
+                                            key)
                                 elif isinstance(obj, list):
                                     for i, item in enumerate(
                                             obj[:5]):  # Check first 5 items
@@ -301,7 +304,8 @@ def test_api_security(
                                 findings.append(ScanResult(
                                     vuln_type='API Security',
                                     severity='HIGH',
-                                    title='Excessive Data Exposure in API Response',
+                                    title=('Excessive Data Exposure in API '
+                                           'Response'),
                                     description=(
                                         f'API exposes sensitive fields: '
                                         f'{", ".join(found_sensitive[:5])}'
@@ -311,7 +315,8 @@ def test_api_security(
                                         f'Sensitive fields in response: '
                                         f'{", ".join(found_sensitive)}'
                                     ),
-                                    remediation='''1. Implement response filtering/DTOs
+                                    remediation='''1. Implement response
+                                    filtering/DTOs
 2. Never include passwords or secrets in responses
 3. Use field-level permissions
 4. Minimize data returned to only what's needed

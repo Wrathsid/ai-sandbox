@@ -43,8 +43,24 @@ def discover_s3_buckets(target_url: str, session, **kwargs) -> list:
         domain.replace('.', '-'),
     ]
 
-    # Also check if target domain itself is on S3
-    if 's3' in domain or 'amazonaws' in domain:
+    # Check if target domain itself is on S3 (not just any AWS service)
+    # S3 URL patterns:
+    # - bucket-name.s3.region.amazonaws.com
+    # - bucket-name.s3-website-region.amazonaws.com  
+    # - s3.region.amazonaws.com/bucket-name
+    is_s3 = False
+    if ('.s3.' in domain or '.s3-website' in domain or 
+            domain.startswith('s3.') or domain.startswith('s3-')):
+        is_s3 = True
+    
+    # Explicitly exclude ALB, ELB, CloudFront, and other AWS services
+    if ('.elb.amazonaws.com' in domain or 
+            '.cloudfront.net' in domain or
+            '.execute-api.' in domain or
+            '.lambda-url.' in domain):
+        is_s3 = False
+    
+    if is_s3:
         findings.append(
             ScanResult(
                 vuln_type="S3 Bucket Detected",
@@ -101,8 +117,7 @@ def discover_s3_buckets(target_url: str, session, **kwargs) -> list:
                         title=title,
                         description=description,
                         affected_url=s3_url,
-                        proof_of_concept=f"GET {s3_url}\nHTTP {
-                            response.status_code}",
+                        proof_of_concept=f"GET {s3_url}\nHTTP {response.status_code}",
                         remediation=(
                             "Set bucket policy to deny public access. Use "
                             "'Block Public Access' settings in S3 console."
@@ -123,7 +138,8 @@ def discover_s3_buckets(target_url: str, session, **kwargs) -> list:
                         ),
                         affected_url=s3_url,
                         proof_of_concept=f"GET {s3_url}\nHTTP 403 Forbidden",
-                        remediation="No action needed - bucket is properly secured.",
+                        remediation=("No action needed - bucket is properly "
+                                     "secured."),
                         cvss_score=0.0))
 
         except requests.exceptions.RequestException:
@@ -150,12 +166,15 @@ def discover_s3_buckets(target_url: str, session, **kwargs) -> list:
                 findings.append(
                     ScanResult(
                         vuln_type="S3 Bucket Discovery",
-                        severity="INFO" if response.status_code == 403 else "HIGH",
+                        severity=("INFO" if response.status_code == 403
+                                  else "HIGH"),
                         title=f"S3 Bucket Found in {region}: {bucket_name}",
-                        description=f"S3 bucket '{bucket_name}' exists in region {region}.",
+                        description=(f"S3 bucket '{bucket_name}' exists in "
+                                     f"region {region}."),
                         affected_url=s3_url,
                         remediation="Review bucket permissions and content.",
-                        cvss_score=7.5 if response.status_code == 200 else 0.0))
+                        cvss_score=(7.5 if response.status_code == 200
+                                    else 0.0)))
         except BaseException:
             pass
 

@@ -74,6 +74,12 @@ class SecurityScanner:
         self.findings = []
         self.crawled_urls = set()
         self.forms = []
+        self.target_status = {
+            'available': False,
+            'status_code': None,
+            'server': None,
+            'error': None
+        }
         self.scan_progress = {
             'total_modules': 0,
             'completed_modules': 0,
@@ -108,7 +114,10 @@ class SecurityScanner:
             self,
             target_url: str,
             mode: str = 'attack',
-            intensity: str = 'active') -> Dict:
+            intensity: str = 'active',
+            deep_packet_inspection: bool = False,
+            api_fuzzing: bool = False,
+            **kwargs) -> Dict:
         """
         Main scanning function
 
@@ -116,24 +125,31 @@ class SecurityScanner:
             target_url: The target URL to scan
             mode: 'attack' or 'defense'
             intensity: 'passive', 'active', or 'aggressive'
+            deep_packet_inspection: Enable deep packet inspection (attack mode only)
+            api_fuzzing: Enable API fuzzing tests (attack mode only)
 
         Returns:
             Dictionary containing scan results and metadata
         """
         logger.info(
             f"Starting scan: {target_url} "
-            f"(mode={mode}, intensity={intensity})")
+            f"(mode={mode}, intensity={intensity}, "
+            f"dpi={deep_packet_inspection}, fuzzing={api_fuzzing})")
 
         scan_start = datetime.now(timezone.utc)
         scan_id = str(uuid.uuid4())
         self.findings = []
 
         try:
-            # Step 1: Validate target
+            # Step 1: Validate target and check availability
+            availability = self._check_service_availability(target_url)
+            self.target_status = availability
+            
             if not self._validate_target(target_url):
                 return {
                     'success': False,
-                    'error': 'Invalid or unreachable target URL'
+                    'error': 'Invalid or unreachable target URL',
+                    'target_status': self.target_status
                 }
 
             # Step 2: Initial reconnaissance
@@ -147,7 +163,12 @@ class SecurityScanner:
 
             # Step 3: Run appropriate scans based on mode
             if mode == 'attack':
-                self._run_attack_scans(target_url, intensity)
+                self._run_attack_scans(
+                    target_url,
+                    intensity,
+                    deep_packet_inspection=deep_packet_inspection,
+                    api_fuzzing=api_fuzzing
+                )
             else:  # defense mode
                 self._run_defense_analysis(target_url)
 
@@ -221,6 +242,7 @@ class SecurityScanner:
                 'target_url': target_url,
                 'mode': mode,
                 'intensity': intensity,
+                'target_status': self.target_status,  # NEW: Include availability
                 'findings': enriched_findings,  # Now with threat intelligence
                 'security_score': security_score,  # NEW: Security score
                 'statistics': {
@@ -250,8 +272,45 @@ class SecurityScanner:
                 'partial_findings': [f.to_dict() for f in self.findings]
             }
 
+    def _check_service_availability(self, url: str) -> dict:
+        """Check if target is actually serving content"""
+        try:
+            response = self.session.get(
+                url, timeout=self.timeout, verify=False, allow_redirects=True)
+            
+            status_code = response.status_code
+            available = 200 <= status_code < 400
+            
+            return {
+                'available': available,
+                'status_code': status_code,
+                'server': response.headers.get('Server', 'Unknown'),
+                'error': None if available else f"HTTP {status_code}"
+            }
+        except requests.exceptions.Timeout:
+            return {
+                'available': False,
+                'status_code': None,
+                'server': None,
+                'error': 'Connection timeout'
+            }
+        except requests.exceptions.ConnectionError as e:
+            return {
+                'available': False,
+                'status_code': None,
+                'server': None,
+                'error': f'Connection error: {str(e)[:100]}'
+            }
+        except Exception as e:
+            return {
+                'available': False,
+                'status_code': None,
+                'server': None,
+                'error': f'Error: {str(e)[:100]}'
+            }
+
     def _validate_target(self, url: str) -> bool:
-        """Validate target URL format and attempt connection"""
+        """Validate target URL format and check availability"""
         # First, validate URL format
         try:
             parsed = urlparse(url)
@@ -259,40 +318,89 @@ class SecurityScanner:
                 logger.error(f"Invalid URL format: {url}")
                 return False
 
-            # Attempt connection but be permissive - allow scan even if
-            # temporarily unreachable
+            # Attempt connection with proper error handling
             try:
                 response = self.session.get(
                     url, timeout=self.timeout, verify=False,
                     allow_redirects=True
                 )
                 self.scan_progress['requests_sent'] += 1
-                # Accept any response, including errors - we'll discover
-                # issues
-                # during scanning
+                
+                # Check for server errors (5xx) - target is down
+                if response.status_code >= 500:
+                    logger.error(
+                        f"Target unavailable - server error {response.status_code}. "
+                        f"Backend is down or misconfigured. Cannot scan.")
+                    return False
+                
+                # Check for client errors (4xx) - warn but may continue for some
+                if response.status_code >= 400:
+                    if response.status_code == 404:
+                        logger.warning(
+                            f"Target URL returns 404 - verify the URL is correct. "
+                            f"Will attempt limited scan.")
+                        return True  # Allow scan - might find other paths
+                    elif response.status_code == 403:
+                        logger.warning(
+                            f"Target returns 403 Forbidden - access restricted. "
+                            f"Will attempt scan with limited scope.")
+                        return True  # Allow scan - might find accessible paths
+                    else:
+                        logger.error(
+                            f"Target returns client error {response.status_code}. "
+                            f"Cannot scan effectively.")
+                        return False
+                
+                # Success - target is accessible
                 logger.info(
-                    f"Target responded with status: {
-                        response.status_code}")
+                    f"Target validated successfully "
+                    f"(status: {response.status_code})")
                 return True
+                
             except requests.exceptions.Timeout:
+                logger.error(
+                    "Target timed out - server not responding. "
+                    "Check if URL is correct and server is reachable.")
+                return False
+                
+            except requests.exceptions.SSLError as e:
+                # SSL errors should be reported but allow scan to continue
                 logger.warning(
-                    "Target timed out but URL format is valid - "
-                    "proceeding with scan")
-                return True  # Allow scan to proceed
+                    f"SSL certificate error: {e}. "
+                    f"Will continue scan with SSL verification disabled.")
+                return True  # Allow scan - SSL module will report this
+                
             except requests.exceptions.ConnectionError as e:
-                # For AWS infrastructure, connection might fail from localhost
-                # but be valid
+                # Check if it's a DNS resolution issue
+                if 'Name or service not known' in str(e) or \
+                   'nodename nor servname provided' in str(e):
+                    logger.error(
+                        f"DNS resolution failed - domain does not exist: {e}")
+                    return False
+                
+                # For AWS infrastructure, connection might fail from certain
+                # networks but URL is still valid
                 if 'amazonaws.com' in url or 'elb.amazonaws.com' in url:
+                    # Only bypass if it's a connection refused (service down)
+                    # not DNS or other network errors
+                    if 'Connection refused' in str(e) or \
+                       'Connection reset' in str(e):
+                        logger.warning(
+                            f"AWS endpoint connection failed: {e}. "
+                            f"Service may be down.")
+                        return False
                     logger.warning(
-                        f"AWS URL not reachable from localhost but "
-                        f"allowing scan: {e}")
+                        f"AWS URL may not be reachable from this network. "
+                        f"Allowing scan attempt: {e}")
                     return True
+                    
                 logger.error(f"Connection failed: {e}")
                 return False
+                
             except Exception as e:
-                logger.warning(
-                    f"Connection attempt failed but URL is valid: {e}")
-                return True  # Be permissive - allow scan to proceed
+                logger.error(f"Unexpected error during validation: {e}")
+                return False
+                
         except Exception as e:
             logger.error(f"Target validation failed: {e}")
             return False
@@ -403,7 +511,12 @@ class SecurityScanner:
             logger.debug(f"Failed to parse form: {e}")
             return None
 
-    def _run_attack_scans(self, target_url: str, intensity: str):
+    def _run_attack_scans(
+            self,
+            target_url: str,
+            intensity: str,
+            deep_packet_inspection: bool = False,
+            api_fuzzing: bool = False):
         """Run attack-mode scans"""
         logger.info(f"Running attack scans (intensity: {intensity})")
 
@@ -491,6 +604,20 @@ class SecurityScanner:
             0, ('Nikto Server Analysis', run_nikto_scan))  # Run early
         recon_modules.insert(
             1, ('Nmap Network Scan', run_nmap_scan))  # Run early
+        
+        # Add Deep Packet Inspection if enabled
+        if deep_packet_inspection:
+            from attack_modules.deep_packet_inspection import (
+                deep_packet_inspection as dpi_module
+            )
+            recon_modules.insert(
+                2, ('Deep Packet Inspection', dpi_module))
+        
+        # Add API Fuzzing if enabled
+        if api_fuzzing:
+            from attack_modules.api_fuzzing import api_fuzzing as fuzzing_module
+            attack_modules.insert(
+                0, ('API Fuzzing', fuzzing_module))  # Run early
 
         # Add AWS scanner for AWS-hosted sites
         parsed_url = urlparse(target_url)
@@ -510,6 +637,28 @@ class SecurityScanner:
 
         # Combine all modules
         all_modules = recon_modules + attack_modules
+        
+        # Smart module filtering based on target availability
+        if not self.target_status.get('available', False):
+            # Target is unavailable (5xx or connection error)
+            # Only run infrastructure-level modules
+            logger.warning(
+                f"Target unavailable (status: {self.target_status.get('status_code')}). "
+                f"Running infrastructure-only scan.")
+            
+            infrastructure_modules = [
+                ('Security Headers Check', check_security_headers),
+                ('SSL/TLS Analysis', analyze_ssl_tls),
+                ('Certificate Intelligence', analyze_certificate),
+                ('Port Scanning', scan_ports),
+                ('WAF Detection', detect_waf),
+            ]
+            
+            all_modules = infrastructure_modules
+            logger.info(
+                f"Skipping {len(recon_modules) + len(attack_modules) - len(infrastructure_modules)} "
+                f"content-dependent modules due to target unavailability")
+        
         self.scan_progress['total_modules'] = len(all_modules)
 
         for module_name, test_func in all_modules:

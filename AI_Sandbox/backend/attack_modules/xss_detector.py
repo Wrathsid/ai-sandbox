@@ -110,23 +110,19 @@ def _test_reflected_xss_get(
             tested_params.add(param_key)
 
             # Select payloads based on intensity
-            # 5.
-            if intensity == 'active':
-                payloads_to_test = XSS_PAYLOADS[:5]
-            else:
-                payloads_to_test = XSS_PAYLOADS
+            if intensity == 'passive':
+                payloads_to_test = XSS_PAYLOADS[:3]  # Low: minimal testing
+            elif intensity == 'active':
+                payloads_to_test = XSS_PAYLOADS[:8]  # Medium: moderate testing
+            else:  # aggressive
+                payloads_to_test = XSS_PAYLOADS  # High: all payloads
 
             for payload in payloads_to_test:
                 test_params = params.copy()
                 test_params[param_name] = [payload]
 
-                test_url = f"{
-                    parsed.scheme}://{
-                    parsed.netloc}{
-                    parsed.path}?{
-                    urlencode(
-                        test_params,
-                        doseq=True)}"
+                query_string = urlencode(test_params, doseq=True)
+                test_url = f"{parsed.scheme}://{parsed.netloc}{parsed.path}?{query_string}"
 
                 try:
                     response = session.get(test_url, timeout=10, verify=False)
@@ -200,11 +196,13 @@ def _test_reflected_xss_forms(
                     'password']:
                 continue
 
-            # Test with payloads
-            if intensity == 'active':
-                payloads_to_test = XSS_PAYLOADS[:3]
-            else:
-                payloads_to_test = XSS_PAYLOADS[:10]
+            # Test with payloads - Scale properly by intensity
+            if intensity == 'passive':
+                payloads_to_test = XSS_PAYLOADS[:2]  # Low: minimal testing
+            elif intensity == 'active':
+                payloads_to_test = XSS_PAYLOADS[:6]  # Medium: moderate testing
+            else:  # aggressive
+                payloads_to_test = XSS_PAYLOADS  # High: all payloads
 
             for payload in payloads_to_test:
                 # Build form data

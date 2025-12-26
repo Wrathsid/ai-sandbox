@@ -74,16 +74,23 @@ def scan_ports(target_url: str, session, intensity='active', **kwargs) -> list:
         if result == 0:
             open_ports.append((port, service))
 
-            # Determine severity
-            if port in [21, 23, 3306, 5432, 6379, 27017]:  # High-risk services
+            # Determine severity with context awareness
+            if port in [80, 443]:  # Standard web service ports
+                # Skip individual finding for standard web ports - they're in the summary
+                # This prevents duplicate findings
+                continue
+            elif port in [21, 23, 3306, 5432, 6379, 27017]:  # High-risk services
                 severity = "HIGH"
                 cvss_score = 7.5
+                context_note = " This port should typically not be exposed publicly."
             elif port in [22, 445, 3389, 5900]:  # Medium-risk
                 severity = "MEDIUM"
                 cvss_score = 5.0
+                context_note = " Review if public access is necessary."
             else:
                 severity = "LOW"
                 cvss_score = 3.0
+                context_note = ""
 
             findings.append(
                 ScanResult(
@@ -91,9 +98,9 @@ def scan_ports(target_url: str, session, intensity='active', **kwargs) -> list:
                     severity=severity,
                     title=f"Port {port} Open ({service})",
                     description=(
-                        f"Port {port} ({service}) is open on {domain} "
+                        f"Port {port} ({service}) is open on the target IP "
                         f"({ip_address}). This service is accessible from the "
-                        f"internet."
+                        f"internet.{context_note}"
                     ),
                     affected_url=f"{domain}:{port}",
                     proof_of_concept=f"telnet {ip_address} {port}",

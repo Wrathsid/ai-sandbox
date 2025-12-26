@@ -44,13 +44,14 @@ def test_deserialization(
                     if len(cookie_value) > 20:
                         decoded = base64.b64decode(cookie_value)
                         # Pickle magic bytes: \x80\x03 or \x80\x04
-                        if decoded.startswith(
-                                b'\x80\x03') or decoded.startswith(b'\x80\x04'):
+                        if (decoded.startswith(b'\x80\x03') or
+                                decoded.startswith(b'\x80\x04')):
                             findings.append(
                                 ScanResult(
                                     vuln_type='Insecure Deserialization',
                                     severity='CRITICAL',
-                                    title='Insecure Python Pickle Deserialization Detected',
+                                    title=('Insecure Python Pickle '
+                                           'Deserialization Detected'),
                                     description=(
                                         'The application uses Python pickle '
                                         'for serialization, which is '
@@ -91,7 +92,8 @@ def test_deserialization(
                         if input_field.get('type') in ['text', 'textarea']:
                             form_data = {input_field['name']: xxe_payload}
                             response = session.post(
-                                form['url'], data=form_data, timeout=5, verify=False)
+                                form['url'], data=form_data, timeout=5,
+                                verify=False)
 
                             # Check for XXE indicators
                             if ('root:' in response.text or
@@ -100,7 +102,8 @@ def test_deserialization(
                                     ScanResult(
                                         vuln_type='Insecure Deserialization',
                                         severity='HIGH',
-                                        title='XML External Entity (XXE) Injection',
+                                        title=('XML External Entity (XXE) '
+                                               'Injection'),
                                         description=(
                                             'The application is vulnerable to '
                                             'XXE attacks, which can expose '
@@ -110,7 +113,8 @@ def test_deserialization(
                                         proof_of_concept=(
                                             f'Form field: '
                                             f'{input_field["name"]}\nXXE '
-                                            f'payload processed, file contents '
+                                            f'payload processed, file '
+                                            f'contents '
                                             f'exposed'
                                         ),
                                         remediation=(

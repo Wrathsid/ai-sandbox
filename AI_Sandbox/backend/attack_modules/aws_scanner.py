@@ -119,10 +119,12 @@ def _check_s3_bucket(url: str, session, hostname: str) -> List[ScanResult]:
                 vuln_type='AWS S3 Best Practice',
                 severity='INFO',
                 title='Verify S3 Bucket Versioning',
-                description='Ensure S3 bucket versioning is enabled for data recovery.',
+                description=('Ensure S3 bucket versioning is enabled for '
+                             'data recovery.'),
                 affected_url=url,
                 proof_of_concept='',
-                remediation='Enable versioning in S3 bucket settings. Enable MFA Delete for additional protection.',
+                remediation=('Enable versioning in S3 bucket settings. '
+                             'Enable MFA Delete for additional protection.'),
                 cvss_score=0.0,
                 cwe_id='CWE-665'))
 
@@ -138,7 +140,6 @@ def _check_cloudfront(url: str, session) -> List[ScanResult]:
 
     try:
         response = session.get(url, timeout=10, verify=False)
-
 
         # Check if HTTPS is enforced
         if response.url.startswith('http://'):
@@ -240,10 +241,14 @@ def _check_aws_general(url: str, session) -> List[ScanResult]:
                     vuln_type='AWS Security Best Practice',
                     severity='INFO',
                     title='Consider AWS WAF',
-                    description='Consider implementing AWS WAF for CloudFront distribution to protect against common web exploits.',
+                    description=('Consider implementing AWS WAF for '
+                                 'CloudFront ',
+                                 'distribution to protect against common web '
+                                 'exploits.'),
                     affected_url=url,
                     proof_of_concept='',
-                    remediation='Enable AWS WAF with managed rule groups for OWASP Top 10 protection.',
+                    remediation=('Enable AWS WAF with managed rule groups for '
+                                 'OWASP Top 10 protection.'),
                     cvss_score=0.0,
                     cwe_id='CWE-693'))
 

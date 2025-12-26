@@ -102,18 +102,16 @@ def detect_waf(
                 ScanResult(
                     vuln_type='WAF Detection',
                     severity='INFO',
-                    title=f'Web Application Firewall Detected: {
-                        waf_info["name"]}',
+                    title=f'Web Application Firewall Detected: {waf_info["name"]}',
                     description=(
                         f'The target is protected by {waf_info["name"]}. '
                         f'This '
                         f'impacts the effectiveness of automated scans.'
                     ),
                     affected_url=target_url,
-                    proof_of_concept=f'WAF: {
-                        waf_info["name"]}\n\n' f'Detection method: {
-                        waf_info["method"]}\n' f'Evidence: {
-                            waf_info["evidence"]}',
+                    proof_of_concept=(f'WAF: {waf_info["name"]}\n\n'
+                                      f'Detection method: {waf_info["method"]}\n'
+                                      f'Evidence: {waf_info["evidence"]}'),
                     remediation=(
                         'This is informational. WAF presence indicates good '
                         'security posture. Attackers may attempt WAF bypass '
@@ -123,32 +121,33 @@ def detect_waf(
                     cwe_id='CWE-693'))
             logger.info(f"WAF detected: {waf_info['name']}")
 
-        # If no WAF detected, that's also a finding
+        # If no signature-based WAF detected
         if not unique_wafs:
             findings.append(
                 ScanResult(
-                    vuln_type='No WAF Detected',
-                    severity='LOW',
-                    title='No Web Application Firewall Detected',
+                    vuln_type='WAF Detection',
+                    severity='INFO',
+                    title='No Signature-Based WAF Detected',
                     description=(
-                        'No known WAF signatures were identified. The '
-                        'application may be vulnerable to automated attacks.'
+                        'No known WAF signatures were identified. '
+                        '**IMPORTANT**: Some WAFs like AWS WAF operate in stealth mode without identifiable '
+                        'signatures. Absence of signatures does NOT confirm absence of WAF protection.'
                     ),
                     affected_url=target_url,
                     proof_of_concept=(
                         'Tested for: Cloudflare, AWS WAF, Akamai, Imperva, '
                         'Sucuri, ModSecurity, F5, Barracuda, Citrix, '
-                        'Wordfence\n\nNone detected.'
+                        'Wordfence\n\n'
+                        'No explicit signatures detected.\n'
+                        'NOTE: AWS WAF may be active but invisible to signature detection.'
                     ),
                     remediation=(
-                        'Consider implementing a Web Application Firewall '
-                        '(WAF) for additional protection against:\n'
-                        '- SQL Injection\n'
-                        '- Cross-Site Scripting (XSS)\n'
-                        '- DDoS attacks\n'
-                        '- Bot traffic'
+                        'Informational only. To confirm WAF status:\n'
+                        '1. Check AWS WAF console/logs if using AWS\n'
+                        '2. Review infrastructure configuration\n'
+                        '3. Consider WAF if not present for SQL injection, XSS, DDoS protection'
                     ),
-                    cvss_score=3.1,
+                    cvss_score=0.0,
                     cwe_id='CWE-693'))
 
     except Exception as e:

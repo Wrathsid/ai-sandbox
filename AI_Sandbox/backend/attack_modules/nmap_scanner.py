@@ -33,9 +33,11 @@ def run_nmap_scan(target_url, session, **kwargs):
 
         open_ports = []
 
-        # In a real scenario, we would scan. Here we simulate findings based on the target type
+        # In a real scenario, we would scan. Here we simulate findings based
+        # on the target type
         # or perform a very lightweight check if allowed.
-        # For Sandbox safety, we will simulate "realistic" results for localhost/demo
+        # For Sandbox safety, we will simulate "realistic" results for
+        # localhost/demo
         # and do a real (but fast) check for external URLs if they are
         # authorized.
 
@@ -76,7 +78,8 @@ def run_nmap_scan(target_url, session, **kwargs):
                 vuln_type="Network Service Exposure",
                 severity="INFO",
                 title=f"Open Ports Detected: {len(open_ports)} found",
-                description=f"The following services are exposed to the network:\n{details}",
+                description=(f"The following services are exposed to the "
+                             f"network:\n{details}"),
                 affected_url=target_url,
                 remediation=(
                     "Ensure only necessary ports are open. Use a firewall to "
@@ -113,7 +116,8 @@ def run_nmap_scan(target_url, session, **kwargs):
                         vuln_type="Database Service Exposure",
                         severity="MEDIUM",
                         title=f"Database Service Exposed: {service}",
-                        description=f"Direct access to {service} database port {port} is enabled.",
+                        description=(f"Direct access to {service} database "
+                                     f"port {port} is enabled."),
                         affected_url=f"{target_url}:{port}",
                         remediation=(
                             "Restrict database access to localhost or trusted "

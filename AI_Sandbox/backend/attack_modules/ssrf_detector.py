@@ -64,13 +64,23 @@ def test_ssrf(
             'link',
             'target']
 
-        # Test URL parameters
-        for param in ssrf_params[:3 if intensity == 'passive' else 8]:
-            for payload in ssrf_payloads[:2 if intensity == 'passive' else 5]:
+
+        # Test URL parameters - Scale properly by intensity
+        if intensity == 'passive':
+            param_count, payload_count = 2, 2  # Low: minimal testing
+        elif intensity == 'active':
+            param_count, payload_count = 5, 4  # Medium: moderate testing
+        else:  # aggressive
+            param_count, payload_count = 8, len(ssrf_payloads)  # High: comprehensive
+        
+        for param in ssrf_params[:param_count]:
+            for payload in ssrf_payloads[:payload_count]:
                 try:
                     test_url = f"{target_url}?{param}={payload}"
                     response = session.get(
-                        test_url, timeout=5, verify=False, allow_redirects=False)
+                        test_url, timeout=5, verify=False,
+                        allow_redirects=False)
+
 
                     # Check for SSRF indicators
                     # ssrf_detected = False (unused)
@@ -91,7 +101,8 @@ def test_ssrf(
                             findings.append(ScanResult(
                                 vuln_type='SSRF',
                                 severity=severity,
-                                title='CRITICAL: AWS Metadata SSRF - Credentials Exposed',
+                                title=('CRITICAL: AWS Metadata SSRF - '
+                                       'Credentials Exposed'),
                                 description=(
                                     'The application allows Server-Side '
                                     'Request Forgery to AWS metadata '
@@ -129,7 +140,8 @@ def test_ssrf(
                                     description=(
                                         'The application allows Server-Side '
                                         'Request Forgery to internal network '
-                                        'addresses. This could expose internal '
+                                        'addresses. This could expose '
+                                        'internal '
                                         'services.'
                                     ),
                                     affected_url=test_url,
@@ -140,7 +152,8 @@ def test_ssrf(
                                         f'Internal resource potentially '
                                         f'accessible'
                                     ),
-                                    remediation='''1. Validate and sanitize all URL inputs
+                                    remediation='''1. Validate and sanitize all
+                                    URL inputs
 2. Implement whitelist of allowed domains/IPs
 3. Block requests to private IP ranges (RFC1918)
 4. Use DNS resolution validation
@@ -167,11 +180,14 @@ def test_ssrf(
                         try:
                             # Test AWS metadata
                             form_data = {
-                                field_name: 'http://169.254.169.254/latest/meta-data/'}
+                                field_name: ('http://169.254.169.254/latest/'
+                                             'meta-data/')}
                             response = session.post(
-                                form['url'], data=form_data, timeout=5, verify=False)
+                                form['url'], data=form_data, timeout=5,
+                                verify=False)
 
-                            if 'ami-id' in response.text or 'instance-id' in response.text:
+                            if ('ami-id' in response.text or
+                                    'instance-id' in response.text):
                                 findings.append(
                                     ScanResult(
                                         vuln_type='SSRF',
