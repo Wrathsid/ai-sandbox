@@ -13,7 +13,7 @@ export default function CyberLayout({ children, sidebar, telemetry, status }) {
                     </div>
                     <div className="flex flex-col">
                         <h1 className="font-bold text-slate-100 tracking-widest text-sm uppercase">
-                            Antigravity <span className="text-cyan-400">CyberRange</span>
+                            Antigravity <span className="text-cyan-400">AI Sandbox</span>
                         </h1>
                         <span className="text-[10px] text-slate-500 tracking-[0.2em] uppercase">
                             Vulnerable Code Playground
