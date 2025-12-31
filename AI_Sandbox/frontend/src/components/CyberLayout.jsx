@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Shield, Activity, Terminal, Layers, Settings, Wifi } from 'lucide-react';
+import React from 'react';
+import { Shield, Activity, Terminal, Layers, Wifi } from 'lucide-react';
 
 export default function CyberLayout({ children, sidebar, telemetry, status }) {
     return (
