@@ -15,10 +15,16 @@ import {
     ChevronRight,
     ChevronLeft,
     Copy,
-    ChevronDown
+    ChevronDown,
+    FileWarning,
+    Settings,
+    CheckCircle,
+    RefreshCw
 } from 'lucide-react';
 import { Toaster, toast } from 'react-hot-toast';
 import LiveConsole from './LiveConsole';
+import { RemediationOption } from './RemediationComponents';
+import { detectEnvironment, parseRemediationOptions } from './remediationHelpers';
 // We rely on global cyberpunk.css now, but keeping this import if it has specific non-conflicting styles.
 // Ideally, we move fully to tailwind.
 import '../cyberpunk.css';
@@ -52,12 +58,12 @@ const SecurityScanner = () => {
     const [error, setError] = useState(null);  // eslint-disable-line no-unused-vars
 
     const [currentFindingIndex, setCurrentFindingIndex] = useState(0);
-    const [deepPacketInspection, setDeepPacketInspection] = useState(false);
-    const [apiFuzzing, setApiFuzzing] = useState(false);
+    const [expandedOption, setExpandedOption] = useState(null);
 
     const API_BASE_URL = window.location.origin.includes('localhost')
         ? 'http://localhost:5000'
-        : '';
+        : 'http://a11e6bca3791640f98ba3f44580ee768-dc26b392e41da437.elb.ap-southeast-1.amazonaws.com';
+
 
     // Track elapsed time during scan
     useEffect(() => {
@@ -95,8 +101,8 @@ const SecurityScanner = () => {
                     mode,
                     intensity,
                     confirmed: true,
-                    deep_packet_inspection: deepPacketInspection,
-                    api_fuzzing: apiFuzzing
+                    deep_packet_inspection: false,  // Disabled: has false positives
+                    api_fuzzing: false  // Disabled: has false positives
                 })
             });
 
@@ -115,16 +121,23 @@ const SecurityScanner = () => {
     };
 
     const pollScanStatus = async (id) => {
-        let pollCount = 0;
-        const maxPolls = 100; // 5 minutes timeout (100 * 3s)
-        let pollInterval = 3000; // Start with 3 seconds
+        let pollInterval = 2000; // Start with 2 seconds for responsiveness
+        const startTime = Date.now();
+        const maxDuration = 240000; // 4 minutes timeout (matches backend)
 
         const interval = setInterval(async () => {
-            pollCount++;
+            const elapsed = Date.now() - startTime;
 
-            if (pollCount > maxPolls) {
+            // Adaptive polling: increase interval as scan progresses
+            if (elapsed > 180000) { // After 3 minutes
+                pollInterval = 10000; // Poll every 10 seconds
+            } else if (elapsed > 60000) { // After 1 minute
+                pollInterval = 5000; // Poll every 5 seconds
+            }
+
+            if (elapsed > maxDuration) {
                 clearInterval(interval);
-                const timeoutMsg = 'Scan timed out after 5 minutes. Please try again.';
+                const timeoutMsg = 'Scan timed out after 4 minutes. The target may be unresponsive or require longer analysis.';
                 toast.error(timeoutMsg, { id: 'scan-toast' });
                 setError(timeoutMsg);
                 setScanning(false);
@@ -147,6 +160,15 @@ const SecurityScanner = () => {
                 }
 
                 const statusData = await statusResponse.json();
+
+                // Update toast with progress if available
+                if (statusData.progress && statusData.status === 'running') {
+                    const { current_module, completed_modules, total_modules } = statusData.progress;
+                    toast.loading(
+                        `Scanning: ${current_module || 'Processing'} (${completed_modules}/${total_modules})`,
+                        { id: 'scan-toast' }
+                    );
+                }
 
                 if (statusData.status === 'completed') {
                     clearInterval(interval);
@@ -337,39 +359,15 @@ const SecurityScanner = () => {
                                         </div>
                                     </div>
 
-                                    {mode === 'attack' && (
-                                        <div className="flex flex-col gap-2 justify-end">
-                                            <label className="flex items-center gap-2 text-sm text-slate-300 cursor-pointer">
-                                                <input
-                                                    type="checkbox"
-                                                    checked={deepPacketInspection}
-                                                    onChange={e => setDeepPacketInspection(e.target.checked)}
-                                                    className="accent-neon-cyan"
-                                                    disabled={scanning}
-                                                />
-                                                Deep Packet Insp.
-                                            </label>
-                                            <label className="flex items-center gap-2 text-sm text-slate-300 cursor-pointer">
-                                                <input
-                                                    type="checkbox"
-                                                    checked={apiFuzzing}
-                                                    onChange={e => setApiFuzzing(e.target.checked)}
-                                                    className="accent-neon-cyan"
-                                                    disabled={scanning}
-                                                />
-                                                API Fuzzing
-                                            </label>
-                                        </div>
-                                    )}
                                 </div>
 
                                 <motion.button
                                     onClick={handleStartScan}
-                                    disabled={scanning || !targetUrl}
-                                    whileHover={{ scale: 1.02, y: -2 }}
-                                    whileTap={{ scale: 0.98 }}
+                                    disabled={scanning || !targetUrl.trim()}
+                                    whileHover={{ scale: scanning || !targetUrl.trim() ? 1 : 1.02, y: scanning || !targetUrl.trim() ? 0 : -2 }}
+                                    whileTap={{ scale: scanning || !targetUrl.trim() ? 1 : 0.98 }}
                                     transition={springConfig}
-                                    className={`w-full py-4 mt-4 rounded-lg flex items-center justify-center gap-2 font-bold shadow-lg transition-all duration-300 ${scanning
+                                    className={`w-full py-4 mt-4 rounded-lg flex items-center justify-center gap-2 font-bold shadow-lg transition-all duration-300 ${scanning || !targetUrl.trim()
                                         ? 'bg-slate-700 text-slate-400 cursor-not-allowed'
                                         : 'bg-gradient-to-r from-neon-cyan to-blue-600 text-white shadow-neon-cyan/20 hover:shadow-neon-cyan/40'}`}
                                 >
@@ -601,21 +599,90 @@ const SecurityScanner = () => {
                                                         )}
 
                                                         {finding.remediation && (
-                                                            <div className="space-y-3">
+                                                            <div className="space-y-4">
+                                                                {/* Header */}
                                                                 <h5 className="text-sm font-bold text-slate-400 uppercase tracking-wider flex items-center gap-2">
                                                                     <Lock className="w-3 h-3" /> Remediation
                                                                 </h5>
-                                                                <div className="space-y-2">
-                                                                    {finding.remediation.split('\n').map((step, i) => (
-                                                                        step.trim() && (
-                                                                            <div key={i} className="flex gap-3 text-sm text-slate-300">
-                                                                                <span className="flex-shrink-0 w-5 h-5 rounded-full bg-neon-cyan/10 text-neon-cyan flex items-center justify-center text-xs font-bold border border-neon-cyan/20">
-                                                                                    {i + 1}
-                                                                                </span>
-                                                                                <span className="leading-snug">{step.trim()}</span>
+
+                                                                {/* Visual Flow Indicator */}
+                                                                <div className="flex items-center gap-2 text-xs text-slate-400">
+                                                                    <FileWarning size={14} />
+                                                                    <span>Detect Issue</span>
+                                                                    <ChevronRight size={12} />
+                                                                    <Settings size={14} />
+                                                                    <span>Choose Fix</span>
+                                                                    <ChevronRight size={12} />
+                                                                    <CheckCircle size={14} />
+                                                                    <span>Apply Config</span>
+                                                                    <ChevronRight size={12} />
+                                                                    <RefreshCw size={14} />
+                                                                    <span>Re-scan</span>
+                                                                </div>
+
+                                                                {/* Environment Detection Badges */}
+                                                                {(() => {
+                                                                    const environment = detectEnvironment(targetUrl);
+                                                                    if (environment.badges.length > 0) {
+                                                                        return (
+                                                                            <div className="flex gap-2 flex-wrap">
+                                                                                <span className="text-xs text-slate-400">Detected Environment:</span>
+                                                                                {environment.badges.map((badge, idx) => (
+                                                                                    <span
+                                                                                        key={idx}
+                                                                                        className={`px-2 py-1 rounded text-xs ${
+                                                                                            badge.color === 'cyan'
+                                                                                                ? 'bg-neon-cyan/20 text-neon-cyan'
+                                                                                                : 'bg-slate-700 text-slate-300'
+                                                                                        }`}
+                                                                                    >
+                                                                                        {badge.text}
+                                                                                    </span>
+                                                                                ))}
                                                                             </div>
-                                                                        )
-                                                                    ))}
+                                                                        );
+                                                                    }
+                                                                    return null;
+                                                                })()}
+
+                                                                {/* Remediation Options */}
+                                                                <div className="space-y-3">
+                                                                    {(() => {
+                                                                        const environment = detectEnvironment(targetUrl);
+                                                                        const options = parseRemediationOptions(finding.remediation, environment);
+                                                                        
+                                                                        if (options.length > 0) {
+                                                                            const environment = detectEnvironment(targetUrl);
+                                                                            return options.map((option, idx) => (
+                                                                                <RemediationOption
+                                                                                    key={option.id}
+                                                                                    {...option}
+                                                                                    isExpanded={
+                                                                                        expandedOption === option.id || 
+                                                                                        (expandedOption === null && option.recommended && environment.confidence === 'high')
+                                                                                    }
+                                                                                    onToggle={() => setExpandedOption(expandedOption === option.id ? null : option.id)}
+                                                                                    environment={environment}
+                                                                                />
+                                                                            ));
+                                                                        }
+                                                                        
+                                                                        // Fallback to old format if no options
+                                                                        return (
+                                                                            <div className="space-y-2">
+                                                                                {finding.remediation.split('\n').map((step, i) => (
+                                                                                    step.trim() && (
+                                                                                        <div key={i} className="flex gap-3 text-sm text-slate-300">
+                                                                                            <span className="flex-shrink-0 w-5 h-5 rounded-full bg-neon-cyan/10 text-neon-cyan flex items-center justify-center text-xs font-bold border border-neon-cyan/20">
+                                                                                                {i + 1}
+                                                                                            </span>
+                                                                                            <span className="leading-snug">{step.trim()}</span>
+                                                                                        </div>
+                                                                                    )
+                                                                                ))}
+                                                                            </div>
+                                                                        );
+                                                                    })()}
                                                                 </div>
                                                             </div>
                                                         )}

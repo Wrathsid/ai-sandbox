@@ -143,73 +143,107 @@ def _test_get_parameters(
                 test_url = f"{parsed.scheme}://{parsed.netloc}{parsed.path}?{query_string}"
 
                 try:
-                    response = session.get(test_url, timeout=10, verify=False)
-                    response_text = response.text.lower()
+                    # Step 1: Test with first payload
+                    response1 = session.get(test_url, timeout=10, verify=False)
+                    response_text1 = response1.text.lower()
 
-                    # Check for SQL errors in response
+                    # Check for SQL errors in Step 1
+                    error_found_step1 = False
+                    matched_pattern = None
                     for error_pattern in SQL_ERROR_PATTERNS:
-                        if error_pattern in response_text:
+                        if error_pattern in response_text1:
+                            error_found_step1 = True
+                            matched_pattern = error_pattern
+                            break
+                    
+                    # Step 2: Confirm with alternate payload (2-step verification)
+                    if error_found_step1:
+                        # Use alternate payload for confirmation
+                        confirm_payload = "' AND '1'='2" if payload != "' AND '1'='2" else "' OR '1'='1"
+                        confirm_params = params.copy()
+                        confirm_params[param_name] = [confirm_payload]
+                        confirm_query = urlencode(confirm_params, doseq=True)
+                        confirm_url = f"{parsed.scheme}://{parsed.netloc}{parsed.path}?{confirm_query}"
+                        
+                        response2 = session.get(confirm_url, timeout=10, verify=False)
+                        response_text2 = response2.text.lower()
+                        
+                        # Only report if Step 2 also shows SQL behavior
+                        if any(pattern in response_text2 for pattern in SQL_ERROR_PATTERNS):
+                            # Sanitize evidence
+                            from security_scanner import sanitize_evidence
+                            sanitized_body1, _ = sanitize_evidence(response1.text)
+                            
                             findings.append(ScanResult(
                                 vuln_type='SQL Injection',
-                                severity='CRITICAL',
-                                title=f'SQL Injection in parameter "'
-                                      f'{param_name}"',
+                                severity='VULNERABILITY',  # Proof-based classification
+                                title=f'SQL Injection in parameter "{param_name}"',
                                 description=(
-                                    f'The parameter "{param_name}" appears '
-                                    f'vulnerable to SQL injection. SQL error '
-                                    f'detected when testing with payload: '
-                                    f'{payload}'),
+                                    f'The parameter "{param_name}" is vulnerable to SQL injection. '
+                                    f'Confirmed with 2-step verification: both payloads triggered SQL errors.'),
                                 affected_url=url,
                                 metasploit_modules=[
                                     'exploit/multi/http/sql_injection',
                                     'auxiliary/scanner/http/sqli'],
                                 proof_of_concept=(
-                                    f"SQLMap Command:\nsqlmap -u "
-                                    f"\"{test_url}\" "
-                                    f"--batch --dbs\n\nOriginal PoC:\n"
-                                    f"GET {test_url}\nPayload: {payload}")
+                                    f"STEP 1:\nGET {test_url}\nPayload: {payload}\n"
+                                    f"Error: {matched_pattern}\n\n"
+                                    f"STEP 2 (Confirmation):\nGET {confirm_url}\n"
+                                    f"Payload: {confirm_payload}\nError confirmed\n\n"
+                                    f"Response snippet: {sanitized_body1}"),
+                                cvss_score=9.8,
+                                cwe_id='CWE-89',
+                                confidence='HIGH',  # 2-step confirmation
+                                requires_manual_review=False
                             ))
                             logger.warning(
-                                f"SQL injection found in {url} (param: "
-                                f"{param_name})")
+                                f"SQL injection confirmed in {url} (param: {param_name})")
                             break
 
-                    # Time-based blind SQL injection
-                    if 'SLEEP' in payload or 'WAITFOR' in payload:
+                    # Time-based blind SQL injection (with baseline comparison)
+                    if 'SLEEP' in payload or 'WAITFOR' in payload or 'pg_sleep' in payload:
+                        # Step 1: Get baseline timing
+                        baseline_start = time.time()
+                        try:
+                            baseline_response = session.get(url, timeout=5, verify=False)
+                            baseline_time = time.time() - baseline_start
+                        except:
+                            baseline_time = 0.5  # Default baseline
+                        
+                        # Step 2: Test with sleep payload
                         start_time = time.time()
                         try:
-                            response = session.get(
-                                test_url, timeout=12, verify=False)
+                            response = session.get(test_url, timeout=12, verify=False)
                             elapsed = time.time() - start_time
 
-                            if elapsed >= 4.5:  # If response took ~5 seconds
+                            # Delta comparison (ChatGPT requirement)
+                            delta = elapsed - baseline_time
+                            if delta >= 4.0:  # Significant delay (5s - 1s tolerance)
                                 findings.append(ScanResult(
-                                    vuln_type='SQL Injection (Time-Based '
-                                              'Blind)',
-                                    severity='HIGH',
-                                    title=f'Time-Based Blind SQL Injection in '
-                                          f'"{param_name}"',
+                                    vuln_type='SQL Injection (Time-Based Blind)',
+                                    severity='VULNERABILITY',  # Proof-based
+                                    title=f'Time-Based Blind SQL Injection in "{param_name}"',
                                     description=(
-                                        f'The parameter "{param_name}" is '
-                                        f'vulnerable to time-based blind SQL '
-                                        f'injection. Server response delayed '
-                                        f'by {round(elapsed, 2)} seconds.'),
+                                        f'The parameter "{param_name}" is vulnerable to '
+                                        f'time-based blind SQL injection. Confirmed with delta '
+                                        f'comparison: baseline {round(baseline_time, 2)}s, '
+                                        f'sleep payload {round(elapsed, 2)}s.'),
                                     affected_url=url,
                                     proof_of_concept=(
-                                        f'GET {test_url}\n\nPayload: {payload}'
-                                        f'\n\nResponse time: '
-                                        f'{round(elapsed, 2)}s'),
-                                    remediation='Use parameterized queries. '
-                                                'Implement proper input '
-                                                'validation.',
+                                        f'BASELINE:\nGET {url}\nTime: {round(baseline_time, 2)}s\n\n'
+                                        f'SLEEP PAYLOAD:\nGET {test_url}\nPayload: {payload}\n'
+                                        f'Time: {round(elapsed, 2)}s\nDelta: {round(delta, 2)}s'),
+                                    remediation=('Use parameterized queries. '
+                                                'Implement proper input validation.'),
                                     cvss_score=8.5,
                                     cwe_id='CWE-89',
-                                    metasploit_modules=['auxiliary/scanner/'
-                                                        'http/blind_sql_query']
+                                    confidence='HIGH',  # Delta-based confirmation
+                                    requires_manual_review=False,
+                                    metasploit_modules=['auxiliary/scanner/http/blind_sql_query']
                                 ))
                                 logger.warning(
-                                    f"Time-based blind SQL injection in "
-                                    f"{url} (param: {param_name})")
+                                    f"Time-based blind SQLi confirmed in {url} "
+                                    f"(param: {param_name}, delta: {round(delta, 2)}s)")
                         except BaseException:
                             pass
 
@@ -274,32 +308,36 @@ def _test_forms(session, forms: List, intensity: str) -> List[ScanResult]:
                     # Check for SQL errors
                     for error_pattern in SQL_ERROR_PATTERNS:
                         if error_pattern in response_text:
+                            # Sanitize evidence
+                            from security_scanner import sanitize_evidence
+                            sanitized_body, _ = sanitize_evidence(response.text)
+                            sanitized_data = str({k: '[REDACTED]' if k != input_name else v 
+                                                 for k, v in form_data.items()})
+                            
                             findings.append(
                                 ScanResult(
                                     vuln_type='SQL Injection',
-                                    severity='CRITICAL',
-                                    title=f'SQL Injection in form field "'
-                                          f'{input_name}"',
-                                    description=f'Form submission with SQL '
-                                                f'payload triggered database '
-                                                f'error. Field '
-                                                f'"{input_name}" is '
-                                                f'vulnerable.',
+                                    severity='VULNERABILITY',  # Proof-based
+                                    title=f'SQL Injection in form field "{input_name}"',
+                                    description=(
+                                        f'Form field "{input_name}" is vulnerable to SQL injection. '
+                                        f'Payload triggered database error: {error_pattern}'),
                                     affected_url=form_url,
                                     metasploit_modules=[
                                         'exploit/multi/http/sql_injection',
                                         'auxiliary/scanner/http/sqli'],
                                     proof_of_concept=(
-                                        f"SQLMap Command:\nsqlmap -u "
-                                        f"\"{form_url}\" --data=\""
-                                        f"{input_name}="
-                                        f"{payload}\" --batch --dbs\n\n"
-                                        f"Original PoC:\n{method.upper()} "
-                                        f"{form_url}\nData: {form_data}\n"
-                                        f"Payload: {payload}")))
+                                        f"{method.upper()} {form_url}\n"
+                                        f"Data: {sanitized_data}\n"
+                                        f"Payload in '{input_name}': {payload}\n"
+                                        f"Error: {error_pattern}\n\n"
+                                        f"Response snippet: {sanitized_body}"),
+                                    cvss_score=9.8,
+                                    cwe_id='CWE-89',
+                                    confidence='HIGH',  # Error-based proof
+                                    requires_manual_review=False))
                             logger.warning(
-                                f"SQL injection in form {form_url} "
-                                f"(field: {input_name})")
+                                f"SQL injection in form {form_url} (field: {input_name})")
                             break
 
                 except Exception as e:

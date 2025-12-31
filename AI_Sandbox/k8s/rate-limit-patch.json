@@ -1,0 +1,13 @@
+[
+  {
+    "op": "replace",
+    "path": "/spec/template/spec/containers/0/lifecycle",
+    "value": {
+      "postStart": {
+        "exec": {
+          "command": ["sh", "-c", "sed -i 's/60 per minute/200 per minute/g' /app/app.py && echo 'Rate limit updated to 200/min'"]
+        }
+      }
+    }
+  }
+]

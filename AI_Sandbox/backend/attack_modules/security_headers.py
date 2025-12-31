@@ -265,7 +265,9 @@ def check_security_headers(
                             target_url),
                         cvss_score=_get_cvss_for_severity(
                             header_info['severity']),
-                        cwe_id='CWE-693'))
+                        cwe_id='CWE-693',
+                        confidence='HIGH',  # Factual observation
+                        requires_manual_review=False))
 
         # Check for information disclosure headers
         disclosure_headers = [
@@ -304,7 +306,9 @@ def check_security_headers(
                         proof_of_concept=f'{header}: {headers[header]}',
                         remediation=remediation_text,
                         cvss_score=0.0,
-                        cwe_id='CWE-200'))
+                        cwe_id='CWE-200',
+                        confidence='HIGH',  # Factual observation
+                        requires_manual_review=False))
 
         # Check CORS configuration
         if 'Access-Control-Allow-Origin' in headers:
@@ -313,7 +317,7 @@ def check_security_headers(
                 findings.append(
                     ScanResult(
                         vuln_type='CORS Misconfiguration',
-                        severity='MEDIUM',
+                        severity='MISCONFIGURATION',  # ChatGPT: Config issue
                         title='Overly Permissive CORS Policy',
                         description=('Access-Control-Allow-Origin is set to '
                                      'wildcard (*), allowing any origin.'),
@@ -323,7 +327,9 @@ def check_security_headers(
                         remediation=('Restrict CORS to specific trusted '
                                      'origins instead of using wildcard.'),
                         cvss_score=5.3,
-                        cwe_id='CWE-942'))
+                        cwe_id='CWE-942',
+                        confidence='HIGH',  # Factual observation
+                        requires_manual_review=False))
 
     except Exception as e:
         logger.error(f"Error checking security headers: {e}")

@@ -128,48 +128,105 @@ def _test_reflected_xss_get(
                     response = session.get(test_url, timeout=10, verify=False)
                     response_text = response.text
 
-                    # Check if payload is reflected in response
+                    # Step 1: Check if payload is reflected
                     if payload in response_text:
-                        # Additional check: is it in dangerous context?
-                        if _is_dangerous_reflection(response_text, payload):
+                        # Step 2: Context analysis (STATIC ONLY - ChatGPT requirement)
+                        context, would_execute, confidence = _detect_xss_context(response_text, payload)
+                        
+                        # Step 3: Only report if would execute
+                        if would_execute:
+                            # Sanitize evidence
+                            from security_scanner import sanitize_evidence
+                            sanitized_body, _ = sanitize_evidence(response_text)
+                            
                             findings.append(ScanResult(
                                 vuln_type='Cross-Site Scripting (XSS)',
-                                severity='HIGH',
-                                title=(
-                                    f'Reflected XSS in parameter '
-                                    f'"{param_name}"'
-                                ),
+                                severity='VULNERABILITY',  # Proof-based classification
+                                title=f'Reflected XSS in parameter "{param_name}"',
                                 description=(
-                                    f'User input is reflected in the HTML '
-                                    f'response without proper encoding. '
-                                    f'The parameter "{param_name}" is '
-                                    f'vulnerable to XSS attacks.'
-                                ),
+                                    f'Parameter "{param_name}" is vulnerable to XSS. '
+                                    f'Payload reflected in {context} context and would execute if rendered.'),
                                 affected_url=url,
                                 proof_of_concept=(
+                                    f'CONTEXT: {context}\n'
                                     f'GET {test_url}\n\nPayload: {payload}\n\n'
-                                    f'The payload was reflected in the '
-                                    f'response without sanitization.'
-                                ),
+                                    f'STATIC ANALYSIS: Payload would execute in {context} context\n\n'
+                                    f'Response snippet: {sanitized_body}'),
                                 remediation=(
-                                    'Encode all user input before displaying '
-                                    'in HTML. Use context-aware output '
-                                    'encoding. Implement Content Security '
-                                    'Policy (CSP) headers. Consider using '
-                                    'auto-escaping templates.'
-                                ),
-                                cvss_score=7.3,
-                                cwe_id='CWE-79'
+                                    f'1. Implement context-aware output encoding for {context} context\n'
+                                    '2. Use Content Security Policy (CSP)\n'
+                                    '3. Validate and sanitize all user input'),
+                                cvss_score=6.1 if context == 'attribute' else 7.2,
+                                cwe_id='CWE-79',
+                                confidence=confidence,  # HIGH with context proof
+                                requires_manual_review=False,
+                                metasploit_modules=['auxiliary/scanner/http/xss_scanner']
                             ))
                             logger.warning(
-                                f"XSS found in {url} (param: {param_name})")
+                                f"XSS confirmed in {url} (param: {param_name}, context: {context})")
                             break
+                        else:
+                            # Reflected but not exploitable
+                            logger.debug(
+                                f"Payload reflected but safe in {context} context: {param_name}")
 
                 except Exception as e:
                     logger.debug(f"Error testing {url}: {e}")
                     continue
 
     return findings
+
+
+def _detect_xss_context(response_text: str, payload: str) -> tuple:
+    """
+    STATIC context detection - determines where payload appears
+    Returns: (context_type: str, would_execute: bool, confidence: str)
+    
+    NEVER executes JavaScript - static analysis only
+    """
+    import re
+    
+    payload_escaped = re.escape(payload)
+    
+    # Context 1: HTML context (most dangerous)
+    html_patterns = [
+        rf'<script[^>]*>{payload_escaped}',
+        rf'{payload_escaped}</script>',
+        rf'<(svg|iframe|body)[^>]*onload\s*=',
+        rf'onerror\s*=\s*[\"\']?[^\"\']*{re.escape("alert")}',
+    ]
+    
+    for pattern in html_patterns:
+        if re.search(pattern, response_text, re.IGNORECASE):
+            return ('html', True, 'HIGH')
+    
+    # Context 2: Attribute context
+    attr_patterns = [
+        rf'<[^>]+\s+\w+\s*=\s*[\"\'][^\"\']* {payload_escaped}[^\"\']',
+        rf'{payload_escaped}[\"\']?\s+(on\w+)\s*=',
+    ]
+    
+    for pattern in attr_patterns:
+        match = re.search(pattern, response_text, re.IGNORECASE)
+        if match:
+            if re.search(r'[\"\'].*on\w+\s*=', payload, re.IGNORECASE):
+                return ('attribute', True, 'HIGH')
+            return ('attribute-safe', False, 'LOW')
+    
+    # Context 3: JavaScript context
+    js_patterns = [
+        rf'<script[^>]*>.*{payload_escaped}.*</script>',
+        rf'(var|let|const)\s+\w+\s*=\s*[\"\'][^\"\']* {payload_escaped}',
+    ]
+    
+    for pattern in js_patterns:
+        if re.search(pattern, response_text, re.IGNORECASE | re.DOTALL):
+            if re.search(r'[\"\'];?\s*alert\s*\(', payload, re.IGNORECASE):
+                return ('javascript', True, 'HIGH')
+            return ('javascript-safe', False, 'LOW')
+    
+    # Basic reflection without dangerous context
+    return ('safe-reflection', False, 'LOW')
 
 
 def _test_reflected_xss_forms(
@@ -217,6 +274,7 @@ def _test_reflected_xss_forms(
                     if method == 'post':
                         response = session.post(
                             form_url, data=form_data, timeout=10, verify=False)
+                    else:
                         response = session.get(
                             form_url,
                             params=form_data,
@@ -228,35 +286,40 @@ def _test_reflected_xss_forms(
 
                     # Check if payload is reflected
                     if payload in response_text:
-                        if _is_dangerous_reflection(response_text, payload):
+                        context, would_execute, confidence = _detect_xss_context(response_text, payload)
+                        if would_execute:
+                            # Sanitize evidence
+                            from security_scanner import sanitize_evidence
+                            sanitized_body, _ = sanitize_evidence(response_text)
+                            
                             findings.append(
                                 ScanResult(
                                     vuln_type='Cross-Site Scripting (XSS)',
-                                    severity='HIGH',
-                                    title=(
-                                        f'Reflected XSS in form field '
-                                        f'"{input_name}"'
-                                    ),
+                                    severity='VULNERABILITY',  # Proof-based
+                                    title=f'Reflected XSS in form field "{input_name}"',
                                     description=(
-                                        'Form input is reflected without '
-                                        'proper encoding. XSS vulnerability '
-                                        'detected.'
-                                    ),
+                                        f'Form field "{input_name}" is vulnerable to XSS. '
+                                        f'Payload reflected in {context} context and would execute if rendered.'),
                                     affected_url=form_url,
                                     proof_of_concept=(
-                                        f'{method.upper()} {form_url}\n\n'
-                                        f'Data: {form_data}\n\n'
-                                        f'Payload in {input_name}: {payload}'
-                                    ),
+                                        f'CONTEXT: {context}\n'
+                                        f'{method.upper()} {form_url}\n'
+                                        f'Data: [REDACTED]\n'
+                                        f'Payload in \'{input_name}\': {payload}\n\n'
+                                        f'STATIC ANALYSIS: Would execute in {context} context\n\n'
+                                        f'Response snippet: {sanitized_body}'),
                                     remediation=(
-                                        'Encode all output. Implement CSP. '
-                                        'Use auto-escaping templates.'
-                                    ),
-                                    cvss_score=7.3,
-                                    cwe_id='CWE-79'))
+                                        f'1. Implement context-aware output encoding for {context} context\n'
+                                        '2. Use Content Security Policy (CSP)\n'
+                                        '3. Validate and sanitize all user input'),
+                                    cvss_score=6.1 if context == 'attribute' else 7.2,
+                                    cwe_id='CWE-79',
+                                    confidence=confidence,  # HIGH with context proof
+                                    requires_manual_review=False,
+                                    metasploit_modules=['auxiliary/scanner/http/xss_scanner']
+                                ))
                             logger.warning(
-                                f"XSS in form {form_url} "
-                                f"(field: {input_name})")
+                                f"XSS confirmed in form {form_url} (field: {input_name}, context: {context})")
                             break
 
                 except Exception as e:
@@ -264,30 +327,4 @@ def _test_reflected_xss_forms(
                     continue
 
     return findings
-
-
-def _is_dangerous_reflection(html: str, payload: str) -> bool:
-    """
-    Check if the reflected payload is in a dangerous context
-    (i.e., not properly encoded)
-    """
-    # Look for unencoded script tags
-    dangerous_patterns = [
-        '<script>',
-        'onerror=',
-        'onload=',
-        'onfocus=',
-        'javascript:',
-        '<iframe',
-        '<svg',
-        '<img',
-    ]
-
-    for pattern in dangerous_patterns:
-        if pattern.lower() in payload.lower():
-            # If the dangerous pattern exists in the payload AND in the HTML,
-            # it's likely unencoded
-            if pattern.lower() in html.lower():
-                return True
-
     return False

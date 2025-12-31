@@ -18,14 +18,15 @@ const LiveConsole = ({ scanning, logs }) => {
         if (scanning) {
             setDisplayLogs(['> Initializing security protocols...', '> Establishing secure connection...']);
 
+            // Generic scanning messages - NOT mode-specific exploit indicators
             const simulatedEvents = [
                 { msg: "> Resolving target host...", delay: 800 },
-                { msg: "> Checking SSL/TLS configuration...", delay: 1500 },
-                { msg: "> Analyzing port 80 (HTTP)...", delay: 2400 },
-                { msg: "> Analyzing port 443 (HTTPS)...", delay: 3200 },
-                { msg: "> Injecting SQL payloads...", delay: 4500, type: 'warning' },
-                { msg: "> Testing XSS vectors...", delay: 5800, type: 'warning' },
-                { msg: "> Inspecting HTTP headers...", delay: 7000 },
+                { msg: "> Checking SSL/TLS configuration...",delay: 1500 },
+                { msg: "> Analyzing HTTP/HTTPS ports...", delay: 2400 },
+                { msg: "> Inspecting security headers...", delay: 3200 },
+                { msg: "> Analyzing CORS configuration...", delay: 4500 },
+                { msg: "> Checking certificate validity...", delay: 5800 },
+                { msg: "> Scanning for exposed files...", delay: 7000 },
                 { msg: "> Handshake complete.", delay: 8500, type: 'success' },
             ];
 

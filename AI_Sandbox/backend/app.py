@@ -1044,7 +1044,7 @@ def start_security_scan():
 
 
 @app.route('/api/v1/scanner/status/<scan_id>', methods=['GET'])
-@limiter.limit("60 per minute")  # Allow polling every 2-3 seconds
+@limiter.limit("200 per minute")  # Allow polling every second without rate limit issues
 def get_scan_status(scan_id: str):
     """Get status of a security scan"""
     try:

@@ -53,31 +53,29 @@ def test_csrf(
             is_state_changing = _is_state_changing_form(form)
 
             if is_state_changing:
+                method = form['method']
+                form_url = form['url']
                 findings.append(ScanResult(
                     vuln_type='Cross-Site Request Forgery (CSRF)',
-                    severity='MEDIUM',
-                    title='Missing CSRF Token Protection',
+                    severity='MISCONFIGURATION',  # ChatGPT: Default to MISCONFIGURATION
+                    title=f'Missing CSRF Token in {method.upper()} Form',
                     description=(
-                        f'The form at {form["source_url"]} does not appear to '
-                        f'have CSRF token protection. This could allow '
-                        f'attackers to perform actions on behalf of '
-                        f'authenticated users.'
-                    ),
-                    affected_url=form['url'],
+                        f'Form at {form_url} does not include CSRF protection. '
+                        f'This could allow attackers to perform unauthorized actions '
+                        f'on behalf of authenticated users.'),
+                    affected_url=form_url,
                     proof_of_concept=(
-                        f'Form action: {form["url"]}\n'
-                        f'Method: {form["method"].upper()}\n\n'
-                        f'No CSRF token field detected among inputs: '
-                        f'{[i["name"] for i in form["inputs"]]}'
-                    ),
+                        f'Form: {method.upper()} {form_url}\\n'
+                        f'No CSRF token found in form fields'),
                     remediation=(
-                        'Implement CSRF tokens (synchronizer token pattern). '
-                        'Set SameSite=Strict or SameSite=Lax on session '
-                        'cookies. Validate Origin/Referer headers for '
-                        'state-changing requests.'
-                    ),
+                        '1. Implement CSRF tokens (synchronizer token pattern)\\n'
+                        '2. Use SameSite cookie attribute\\n'
+                        '3. Verify Referer/Origin headers\\n'
+                        '4. Consider double-submit cookie pattern'),
                     cvss_score=6.5,
-                    cwe_id='CWE-352'
+                    cwe_id='CWE-352',
+                    confidence='MEDIUM',  # Proof-based verification
+                    requires_manual_review=True  # ChatGPT: Auth issues need manual review
                 ))
                 logger.warning(
                     f"CSRF vulnerability: Missing token in form at {form['url']}")

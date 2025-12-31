@@ -12,7 +12,7 @@ from urllib.parse import urlparse, urljoin
 from typing import Dict, List, Optional
 from bs4 import BeautifulSoup
 from datetime import datetime, timezone
-
+import random # Added for deterministic mode
 
 # Disable SSL warnings for testing
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
@@ -34,7 +34,9 @@ class ScanResult:
         remediation: str = "",
         cvss_score: float = 0.0,
         cwe_id: str = "",
-        metasploit_modules: List[str] = None
+        metasploit_modules: List[str] = None,
+        confidence: str = "HIGH",  # HIGH / MEDIUM / LOW
+        requires_manual_review: bool = False  # For auth/business logic
     ):
         self.vuln_type = vuln_type
         self.severity = severity
@@ -46,30 +48,87 @@ class ScanResult:
         self.cvss_score = cvss_score
         self.cwe_id = cwe_id
         self.metasploit_modules = metasploit_modules or []
+        self.confidence = confidence  # Proof-based verification
+        self.requires_manual_review = requires_manual_review  # Auth/business logic
         self.discovered_at = datetime.now(timezone.utc).isoformat()
+        self.metadata = {}  # Will be populated by scanner with version info
 
     def to_dict(self):
         return {
-            "vuln_type": self.vuln_type,
-            "severity": self.severity,
-            "title": self.title,
-            "description": self.description,
-            "affected_url": self.affected_url,
-            "proof_of_concept": self.proof_of_concept,
-            "remediation": self.remediation,
-            "cvss_score": self.cvss_score,
-            "cwe_id": self.cwe_id,
-            "metasploit_modules": self.metasploit_modules,
-            "discovered_at": self.discovered_at
+            'vuln_type': self.vuln_type,
+            'severity': self.severity,
+            'title': self.title,
+            'description': self.description,
+            'affected_url': self.affected_url,
+            'proof_of_concept': self.proof_of_concept,
+            'remediation': self.remediation,
+            'cvss_score': self.cvss_score,
+            'cwe_id': self.cwe_id,
+            'metasploit_modules': self.metasploit_modules,
+            'confidence': self.confidence,  # Proof-based verification
+            'requires_manual_review': self.requires_manual_review,
+            'discovered_at': self.discovered_at,
+            'metadata': self.metadata  # Scan versioning and traceability
         }
+
+
+def sanitize_evidence(body: str, headers: str = None) -> tuple:
+    """
+    Sanitize evidence to prevent credential/PII leakage
+    
+    Following ChatGPT security guidelines:
+    - Redact passwords, API keys, tokens
+    - Redact AWS keys, Stripe keys
+    - Redact Authorization and Cookie headers
+    - Limit body length to 200 chars
+    """
+    import re
+    
+    patterns = [
+        (r'(password|passwd|pwd)["\']?\s*[:=]\s*["\']?[^\s"\']+', '[REDACTED-PASSWORD]'),
+        (r'(api[_-]?key|apikey|token)["\']?\s*[:=]\s*["\']?[^\s"\']+', '[REDACTED-API-KEY]'),
+        (r'AKIA[0-9A-Z]{16}', '[REDACTED-AWS-KEY]'),
+        (r'(Authorization|Cookie):\s*[^\r\n]+', r'\1: [REDACTED]'),
+        (r'(sk|pk)_live_[a-zA-Z0-9]{24,}', '[REDACTED-STRIPE-KEY]'),
+        (r'(Bearer|Basic)\s+[A-Za-z0-9\-._~+/]+=*', r'\1 [REDACTED]'),
+    ]
+    
+    # Sanitize body
+    for pattern, replacement in patterns:
+        body = re.sub(pattern, replacement, body, flags=re.IGNORECASE)
+    
+    # Sanitize headers if provided
+    if headers:
+        for pattern, replacement in patterns:
+            headers = re.sub(pattern, replacement, headers, flags=re.IGNORECASE)
+    
+    # Limit body length
+    sanitized_body = body[:200] if len(body) > 200 else body
+    
+    return (sanitized_body, headers)
 
 
 class SecurityScanner:
     """Main security scanning engine"""
-
-    def __init__(self):
+    VERSION = '1.0.0'
+    POLICY_VERSION = '2025-12-30'
+    
+    def __init__(self, deterministic=False):
         self.session = requests.Session()
-        self._rotate_user_agent()  # Randomize user agent
+        self.deterministic = deterministic
+        
+        # Enable deterministic mode for reproducibility
+        if deterministic:
+            random.seed(42)  # Fixed seed for reproducible scans
+            self.scan_seed = 42
+            # For deterministic mode, use a fixed user agent instead of rotating
+            self.session.headers.update({
+                'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+            })
+        else:
+            self.scan_seed = None
+            self._rotate_user_agent()  # Randomize user agent only if not deterministic
+
         self.timeout = 10
         self.findings = []
         self.crawled_urls = set()
@@ -87,6 +146,47 @@ class SecurityScanner:
             'requests_sent': 0,
             'vulnerabilities_found': 0
         }
+
+    def _compute_module_hash(self) -> str:
+        """
+        Compute hash of all attack module files for verification.
+        Ensures scan reproducibility and module integrity.
+        """
+        import hashlib
+        import os
+        
+        module_dir = 'attack_modules'
+        if not os.path.exists(module_dir):
+            return 'no-modules'
+        
+        # Get all Python files in attack_modules directory
+        module_files = sorted([f for f in os.listdir(module_dir) if f.endswith('.py')])
+        
+        # Compute combined hash
+        hasher = hashlib.sha256()
+        for filename in module_files:
+            filepath = os.path.join(module_dir, filename)
+            try:
+                with open(filepath, 'rb') as f:
+                    hasher.update(f.read())
+            except:
+                pass  # Skip files that can't be read
+        
+        return hasher.hexdigest()[:16]  # First 16 chars for brevity
+    
+    def _generate_scan_id(self, url: str, mode: str, intensity: str) -> str:
+        """
+        Generate deterministic or random scan ID based on mode.
+        Deterministic mode: Hash of (url + mode + intensity + seed)
+        Normal mode: Random UUID
+        """
+        if self.deterministic:
+            import hashlib
+            data = f"{url}|{mode}|{intensity}|{self.scan_seed}"
+            scan_hash = hashlib.sha256(data.encode()).hexdigest()[:16]
+            return f"scan-{scan_hash}"
+        else:
+            return str(uuid.uuid4())
 
     def _rotate_user_agent(self):
         """Rotate user agent to evade detection"""
@@ -137,8 +237,13 @@ class SecurityScanner:
             f"dpi={deep_packet_inspection}, fuzzing={api_fuzzing})")
 
         scan_start = datetime.now(timezone.utc)
-        scan_id = str(uuid.uuid4())
+        scan_id = self._generate_scan_id(target_url, mode, intensity)
+        module_hash = self._compute_module_hash()
         self.findings = []
+        
+        # Set scan timeout (4 minutes max)
+        self.scan_timeout_seconds = 240
+        self.scan_start_time = scan_start
 
         try:
             # Step 1: Validate target and check availability
@@ -173,8 +278,19 @@ class SecurityScanner:
                 self._run_defense_analysis(target_url)
 
             # Consolidate findings (serialize dataclass to dict)
-            findings_as_dicts = [
-                {
+            # Populate metadata for traceability
+            findings_as_dicts = []
+            for f in self.findings:
+                # Populate metadata before serialization
+                f.metadata = {
+                    'scanner_version': self.VERSION,
+                    'policy_version': self.POLICY_VERSION,
+                    'module_hash': module_hash,
+                    'scan_id': scan_id,
+                    'deterministic': self.deterministic
+                }
+                
+                findings_as_dicts.append({
                     'vuln_type': f.vuln_type,
                     'severity': f.severity,
                     'title': f.title,
@@ -185,10 +301,9 @@ class SecurityScanner:
                     'cvss_score': f.cvss_score,
                     'cwe_id': f.cwe_id,
                     'metasploit_modules': f.metasploit_modules,
-                    'discovered_at': f.discovered_at  # Include timing
-                }
-                for f in self.findings
-            ]
+                    'discovered_at': f.discovered_at,
+                    'metadata': f.metadata  # Include metadata in output
+                })
 
             # NEW: Calculate security posture score
             security_score = None
@@ -550,8 +665,8 @@ class SecurityScanner:
         from attack_modules.api_security import test_api_security
 
         # Import NEW AWS advanced attacker modules
-        from attack_modules.credential_exfiltration import (
-            exfiltrate_credentials)
+        from attack_modules.exposed_credentials_detector import (
+            detect_exposed_credentials)
         from attack_modules.aws_resource_enum import enumerate_aws_resources
         from attack_modules.privilege_escalation import (
             scan_privilege_escalation)
@@ -560,8 +675,11 @@ class SecurityScanner:
 
         # Import new reconnaissance modules
         from attack_modules.s3_discovery import discover_s3_buckets
-        from attack_modules.subdomain_enum import enumerate_subdomains
-        from attack_modules.port_scanner import scan_ports
+        # DISABLED: subdomain_enum - FALSE POSITIVES
+        # Flags ALL discovered subdomains as vulnerabilities
+        # from attack_modules.subdomain_enum import enumerate_subdomains
+        # REMOVED: Port Scanner - container limitations prevent accurate port scanning
+        # from attack_modules.port_scanner import scan_ports
         from attack_modules.cloudfront_analyzer import analyze_cloudfront
         from attack_modules.cert_intelligence import analyze_certificate
 
@@ -570,9 +688,10 @@ class SecurityScanner:
             # NEW: Detect protective controls first
             ('WAF Detection', detect_waf),
             ('Certificate Intelligence', analyze_certificate),
-            ('Subdomain Enumeration', enumerate_subdomains),
+            # ('Subdomain Enumeration', enumerate_subdomains),  # DISABLED: false positives
             ('S3 Bucket Discovery', discover_s3_buckets),
-            ('Port Scanning', scan_ports),
+            # REMOVED: Port Scanning - container limitations
+            # ('Port Scanning', scan_ports),
             ('Sensitive File Discovery', scan_sensitive_files),
             # NEW: DirBuster-style scan
             ('Directory Brute-Force', scan_directories),
@@ -596,28 +715,26 @@ class SecurityScanner:
             ('Advanced CORS Test', test_advanced_cors),  # NEW: CORS exploit
         ]
 
-        # Import and add Nikto-style scanner
-        from attack_modules.nikto_scanner import run_nikto_scan
-        from attack_modules.nmap_scanner import run_nmap_scan
-
-        recon_modules.insert(
-            0, ('Nikto Server Analysis', run_nikto_scan))  # Run early
-        recon_modules.insert(
-            1, ('Nmap Network Scan', run_nmap_scan))  # Run early
+        # REMOVED: Nikto and Nmap - produce false positives and simulated results
+        # from attack_modules.nikto_scanner import run_nikto_scan
+        # from attack_modules.nmap_scanner import run_nmap_scan
+        # recon_modules.insert(0, ('Nikto Server Analysis', run_nikto_scan))
+        # recon_modules.insert(1, ('Nmap Network Scan', run_nmap_scan))
         
-        # Add Deep Packet Inspection if enabled
-        if deep_packet_inspection:
-            from attack_modules.deep_packet_inspection import (
-                deep_packet_inspection as dpi_module
-            )
-            recon_modules.insert(
-                2, ('Deep Packet Inspection', dpi_module))
+        # DISABLED: Deep Packet Inspection - produces false positives
+        # - Flags slow network as "timing attack vector" (line 134)
+        # - Flags missing keep-alive as vulnerability (subjective)
+        # if deep_packet_inspection:
+        #     from attack_modules.deep_packet_inspection import deep_packet_inspection as dpi_module
+        #     recon_modules.insert(0, ('Deep Packet Inspection', dpi_module))
         
-        # Add API Fuzzing if enabled
-        if api_fuzzing:
-            from attack_modules.api_fuzzing import api_fuzzing as fuzzing_module
-            attack_modules.insert(
-                0, ('API Fuzzing', fuzzing_module))  # Run early
+        # DISABLED: API Fuzzing - produces false positives  
+        # - Flags ANY discovered API as "info disclosure" (line 59)
+        # - Flags > 5 HTTP methods as excessive (subjective)
+        # - Flags 500 errors as vulns (could be normal error handling)
+        # if api_fuzzing:
+        #     from attack_modules.api_fuzzing import api_fuzzing as fuzzing_module
+        #     attack_modules.insert(0, ('API Fuzzing', fuzzing_module))
 
         # Add AWS scanner for AWS-hosted sites
         parsed_url = urlparse(target_url)
@@ -629,14 +746,81 @@ class SecurityScanner:
 
             # Add advanced AWS attacker modules for AWS targets
             attack_modules.extend([
-                ('Credential Exfiltration', exfiltrate_credentials),
+                ('Exposed Credentials Detection', detect_exposed_credentials),
                 ('AWS Resource Enumeration', enumerate_aws_resources),
                 ('IAM Privilege Escalation', scan_privilege_escalation),
                 ('S3 Vulnerability Scan', scan_s3_vulnerabilities),
             ])
 
         # Combine all modules
-        all_modules = recon_modules + attack_modules
+        all_modules_unfiltered = recon_modules + attack_modules
+        
+        # CRITICAL: Filter modules based on intensity to ensure different behavior
+        # This ensures Low/Medium/High actually execute differently, not just pass a parameter
+        
+        if intensity == 'passive':
+            # LOW (PASSIVE): Only passive, read-only checks. NO exploitation.
+            logger.info("PASSIVE mode: Running passive modules only (no exploitation)")
+            all_modules = [
+                # Passive infrastructure checks only
+                ('WAF Detection', detect_waf),
+                ('Security Headers Check', check_security_headers),
+                ('SSL/TLS Analysis', analyze_ssl_tls),
+                ('Certificate Intelligence', analyze_certificate),
+                ('Security Logging Analysis', analyze_logging),
+            ]
+            
+            # Add AWS passive checks if applicable
+            if 'amazonaws.com' in parsed_url.netloc or 'cloudfront.net' in parsed_url.netloc:
+                all_modules.extend([
+                    ('AWS Security Scan', scan_aws_misconfigurations),
+                    ('CloudFront Analysis', analyze_cloudfront),
+                    ('Exposed Credentials Detection', detect_exposed_credentials),
+                ])
+            
+            logger.info(f"Passive mode: {len(all_modules)} modules (vs {len(all_modules_unfiltered)} in aggressive)")
+            
+        elif intensity == 'active':
+            # MEDIUM (ACTIVE): Standard confirmations, moderate testing
+            logger.info("ACTIVE mode: Running standard modules with confirmations")
+            all_modules = [
+                # Passive checks
+                ('WAF Detection', detect_waf),
+                ('Security Headers Check', check_security_headers),
+                ('SSL/TLS Analysis', analyze_ssl_tls),
+                ('Certificate Intelligence', analyze_certificate),
+                ('Security Logging Analysis', analyze_logging),
+                
+                # Active testing with confirmations
+                ('SQL Injection Test', test_sql_injection),
+                ('XSS Detection', test_xss),
+                ('CSRF Test', test_csrf),
+                ('Broken Access Control', test_access_control),
+                ('SSRF Detection', test_ssrf),
+                ('Advanced CORS Test', test_advanced_cors),
+                ('JWT Token Analysis', analyze_jwt_tokens),
+                
+                # Moderate recon
+                ('Sensitive File Discovery', scan_sensitive_files),
+                ('S3 Bucket Discovery', discover_s3_buckets),
+            ]
+            
+            # Add AWS modules
+            if 'amazonaws.com' in parsed_url.netloc or 'cloudfront.net' in parsed_url.netloc:
+                all_modules.extend([
+                    ('AWS Security Scan', scan_aws_misconfigurations),
+                    ('CloudFront Analysis', analyze_cloudfront),
+                    ('Exposed Credentials Detection', detect_exposed_credentials),
+                    ('AWS Resource Enumeration', enumerate_aws_resources),
+                ])
+            
+            logger.info(f"Active mode: {len(all_modules)} modules (vs {len(all_modules_unfiltered)} in aggressive)")
+            
+        else:  # intensity == 'aggressive'
+            # HIGH (AGGRESSIVE): Full module set with deep testing
+            logger.info("AGGRESSIVE mode: Running ALL modules with deep testing")
+            all_modules = all_modules_unfiltered  # Run everything
+            logger.info(f"Aggressive mode: {len(all_modules)} modules (full suite)")
         
         # Smart module filtering based on target availability
         if not self.target_status.get('available', False):
@@ -650,7 +834,8 @@ class SecurityScanner:
                 ('Security Headers Check', check_security_headers),
                 ('SSL/TLS Analysis', analyze_ssl_tls),
                 ('Certificate Intelligence', analyze_certificate),
-                ('Port Scanning', scan_ports),
+                # REMOVED: Port Scanning - container limitations
+                # ('Port Scanning', scan_ports),
                 ('WAF Detection', detect_waf),
             ]
             
@@ -665,6 +850,15 @@ class SecurityScanner:
             # Type hint for mypy
             if not callable(test_func):
                 continue
+            
+            # Check scan timeout before each module
+            elapsed = (datetime.now(timezone.utc) - self.scan_start_time).total_seconds()
+            if elapsed > self.scan_timeout_seconds:
+                logger.warning(
+                    f"Scan timeout reached ({self.scan_timeout_seconds}s). "
+                    f"Returning partial results with {len(self.findings)} findings.")
+                break
+            
             self.scan_progress['current_module'] = module_name
             logger.info(f"Running: {module_name}")
 
@@ -720,13 +914,14 @@ class SecurityScanner:
         # Reconnaissance modules
         from attack_modules.s3_discovery import discover_s3_buckets
         from attack_modules.subdomain_enum import enumerate_subdomains
-        from attack_modules.port_scanner import scan_ports
+        # REMOVED: Port Scanner - container limitations
+        # from attack_modules.port_scanner import scan_ports
         from attack_modules.cloudfront_analyzer import analyze_cloudfront
         from attack_modules.cert_intelligence import analyze_certificate
 
         # AWS-specific modules (if applicable)
-        from attack_modules.credential_exfiltration import (
-            exfiltrate_credentials
+        from attack_modules.exposed_credentials_detector import (
+            detect_exposed_credentials
         )
         from attack_modules.aws_resource_enum import enumerate_aws_resources
         from attack_modules.privilege_escalation import (
@@ -736,58 +931,70 @@ class SecurityScanner:
             scan_s3_vulnerabilities
         )
 
-        # Build comprehensive defense module list
+        # Build Defense Mode module list - POSTURE ANALYSIS ONLY
+        # Per ChatGPT guidance: Defense Mode is NOT passive exploitation
+        # Defense Mode checks "Is this control present?" not "Can this be exploited?"
         defense_modules = [
-            # Security posture (always run)
+            # Security Controls (Read-Only Checks)
             ('WAF Detection', detect_waf),
             ('Security Headers Analysis', check_security_headers),
             ('SSL/TLS Configuration', analyze_ssl_tls),
             ('Certificate Intelligence', analyze_certificate),
-
-            # Vulnerability detection (passive)
-            ('Sensitive File Exposure', scan_sensitive_files),
-            ('Directory Enumeration', scan_directories),
-            ('JWT Token Security', analyze_jwt_tokens),
-            ('CORS Configuration', test_advanced_cors),
-            ('SQL Injection Vectors', test_sql_injection),
-            ('XSS Vulnerabilities', test_xss),
-            ('CSRF Protection', test_csrf),
-            ('Broken Access Control', test_access_control),
-            ('SSRF Vulnerabilities', test_ssrf),
-            ('Deserialization Issues', test_deserialization),
-            ('Security Logging', analyze_logging),
-            ('Authentication Bypass', test_auth_bypass),
-            ('API Security', test_api_security),
+            ('CORS Configuration Check', test_advanced_cors),  # Header check only, no exploitation
+            
+            # Configuration Analysis (Passive Observation)
+            ('Sensitive File Exposure', scan_sensitive_files),  # Known paths only, no fuzzing
+            ('Security Logging Analysis', analyze_logging),  # If passive observation
         ]
 
-        # Add Nikto for defense analysis too
-        from attack_modules.nikto_scanner import run_nikto_scan
-        from attack_modules.nmap_scanner import run_nmap_scan
+        # REMOVED FROM DEFENSE MODE (Exploitation attempts - belong in Attack Mode only):
+        # - SQL Injection Vectors (active testing)
+        # - XSS Vulnerabilities (payload testing)
+        # - CSRF Protection (state-change testing)
+        # - Broken Access Control (unauthorized access attempts)
+        # - SSRF Vulnerabilities (payload callbacks)
+        # - Deserialization Issues (exploit testing)
+        # - Authentication Bypass (exploitation)
+        # - API Security (if exploitative)
+        # - Directory Enumeration (fuzzing/brute-force)
+        # - JWT Token Security (ONLY passive in Defense: header inspection, alg=none detection, 
+        #                       structure analysis. NO cracking, brute-force, or replay attacks)
 
-        defense_modules.insert(5, ('Nikto Configuration Scan',
-                                   run_nikto_scan))
-        defense_modules.insert(6, ('Nmap Port Scan', run_nmap_scan))
 
-        # Add AWS-specific modules if target is AWS
+
+        # REMOVED: Nikto and Nmap from defense mode - false positives
+        # from attack_modules.nikto_scanner import run_nikto_scan
+        # from attack_modules.nmap_scanner import run_nmap_scan
+        # defense_modules.insert(5, ('Nikto Configuration Scan', run_nikto_scan))
+        # defense_modules.insert(6, ('Nmap Port Scan', run_nmap_scan))
+
+        # Add AWS-specific modules if target is AWS (Passive Posture Analysis Only)
         parsed_url = urlparse(target_url)
         if ('amazonaws.com' in parsed_url.netloc or
                 'cloudfront.net' in parsed_url.netloc):
             defense_modules.extend([
-                ('AWS Security Review', scan_aws_misconfigurations),
-                ('CloudFront Analysis', analyze_cloudfront),
-                ('S3 Bucket Discovery', discover_s3_buckets),
-                ('Subdomain Enumeration', enumerate_subdomains),
-                ('Port Configuration', scan_ports),
-                ('AWS Credential Exposure', exfiltrate_credentials),
-                ('AWS Resource Enumeration', enumerate_aws_resources),
-                ('IAM Privilege Escalation', scan_privilege_escalation),
-                ('S3 Vulnerabilities', scan_s3_vulnerabilities),
+                ('AWS Security Review', scan_aws_misconfigurations),  # Configuration check
+                ('CloudFront Analysis', analyze_cloudfront),  # CDN configuration
+                ('S3 Bucket Configuration', discover_s3_buckets),  # Public access check (already fixed for public ≠ vulnerable)
+                ('AWS Credential Exposure', detect_exposed_credentials),  # Passive scan for exposed creds
+                # REMOVED: Exploitation attempts (belong in Attack Mode only)
+                # - AWS Resource Enumeration (may be intrusive)
+                # - IAM Privilege Escalation (active exploitation)
+                # - S3 Vulnerabilities (duplicate of S3 Bucket Configuration)
             ])
 
         self.scan_progress['total_modules'] = len(defense_modules)
 
         # Run all modules in PASSIVE mode for safety
         for module_name, analyze_func in defense_modules:
+            # Check scan timeout before each module
+            elapsed = (datetime.now(timezone.utc) - self.scan_start_time).total_seconds()
+            if elapsed > self.scan_timeout_seconds:
+                logger.warning(
+                    f"Scan timeout reached ({self.scan_timeout_seconds}s). "
+                    f"Returning partial results with {len(self.findings)} findings.")
+                break
+            
             self.scan_progress['current_module'] = module_name
             logger.info(f"Running: {module_name}")
 

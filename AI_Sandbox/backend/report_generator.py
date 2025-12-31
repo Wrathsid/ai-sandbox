@@ -1,158 +1,276 @@
-import io
+"""
+Report Generator
+Generates executive summaries and formatted reports for demos and reviews.
+
+Purpose: Create one-page summaries suitable for professors, demos, and audits.
+"""
+
+from typing import Dict, List, Optional
 from datetime import datetime
-from reportlab.lib import colors
-from reportlab.lib.pagesizes import letter
-from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
-from reportlab.lib.units import inch
-from reportlab.platypus import (
-    SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
-)
 
 
-
-def generate_pdf_report(scan_results):
+def generate_executive_summary(
+    scan_results: Dict,
+    drift_data: Optional[Dict] = None,
+    posture_data: Optional[Dict] = None
+) -> Dict:
     """
-    Generates a PDF report for the security scan results.
-    Returns: BytesIO object containing the PDF.
+    Generate one-page executive summary from scan results.
+    
+    Args:
+        scan_results: Full scan results dictionary
+        drift_data: Optional drift analysis (from drift_detector)
+        posture_data: Optional posture score (from posture_scorer)
+        
+    Returns:
+        Dictionary with executive summary data
     """
-    buffer = io.BytesIO()
-    doc = SimpleDocTemplate(
-        buffer, pagesize=letter,
-        rightMargin=72, leftMargin=72,
-        topMargin=72, bottomMargin=72
-    )
-    
-    styles = getSampleStyleSheet()
-    title_style = styles['Heading1']
-    subtitle_style = styles['Heading2']
-    h3_style = styles['Heading3']
-    normal_style = styles['Normal']
-    
-    # Custom Styles
-    code_style = ParagraphStyle(
-        'Code',
-        parent=styles['Normal'],
-        fontName='Courier',
-        fontSize=8,
-        backColor=colors.whitesmoke,
-        borderColor=colors.lightgrey,
-        borderWidth=0.5,
-        borderPadding=5,
-        spaceBefore=5,
-        spaceAfter=5
-    )
-
-    story = []
-
-    # --- Header ---
-    story.append(Paragraph("Security Scan Report", title_style))
-    story.append(Spacer(1, 12))
-    
-    target = scan_results.get('target_url', 'Unknown Target')
-    scan_id = scan_results.get('scan_id', 'N/A')
-    timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    
-    story.append(Paragraph(f"<b>Target:</b> {target}", normal_style))
-    story.append(Paragraph(f"<b>Scan ID:</b> {scan_id}", normal_style))
-    story.append(Paragraph(f"<b>Date:</b> {timestamp}", normal_style))
-    story.append(Spacer(1, 24))
-
-    # --- Executive Summary ---
-    story.append(Paragraph("Executive Summary", subtitle_style))
-    story.append(Spacer(1, 12))
     
     findings = scan_results.get('findings', [])
-    stats = scan_results.get('statistics', {}).get('severity_counts', {})
     
-    # Calculate totals if not present
-    if not stats:
-        stats = {'critical': 0, 'high': 0, 'medium': 0, 'low': 0, 'info': 0}
-        for f in findings:
-            severity = f.get('severity', 'INFO').lower()
-            stats[severity] = stats.get(severity, 0) + 1
+    # Count by severity
+    severity_counts = {
+        'CRITICAL': 0,
+        'HIGH': 0,
+        'MEDIUM': 0,
+        'LOW': 0,
+        'INFO': 0,
+        'MISCONFIGURATION': 0,
+        'VULNERABILITY': 0
+    }
+    
+    for finding in findings:
+        sev = finding.get('severity', 'INFO')
+        if sev in severity_counts:
+            severity_counts[sev] += 1
+    
+    # Get highest risk finding
+    highest_risk = None
+    risk_order = ['CRITICAL', 'HIGH', 'VULNERABILITY', 'MEDIUM', 'LOW', 'MISCONFIGURATION', 'INFO']
+    
+    for severity in risk_order:
+        matching = [f for f in findings if f.get('severity') == severity]
+        if matching:
+            highest_risk = {
+                'title': matching[0].get('title'),
+                'severity': matching[0].get('severity'),
+                'affected_url': matching[0].get('affected_url')
+            }
+            break
+    
+    # Get top 3 remediation priorities
+    top_priorities = _get_top_priorities(findings)
+    
+    # Build summary
+    summary = {
+        'scan_metadata': {
+            'date': scan_results.get('timestamp', datetime.utcnow().isoformat()),
+            'target': scan_results.get('target_url'),
+            'mode': scan_results.get('mode', 'unknown'),
+            'intensity': scan_results.get('intensity', 'unknown'),
+            'duration': scan_results.get('duration', 'N/A')
+        },
+        'findings_summary': {
+            'total': len(findings),
+            'by_severity': severity_counts,
+            'highest_risk': highest_risk
+        },
+        'top_3_priorities': top_priorities,
+        'drift_summary': drift_data.get('summary') if drift_data else "First scan - no comparison",
+        'posture_score': posture_data if posture_data else None
+    }
+    
+    return summary
 
-    # Summary Table
-    data = [
-        ['Severity', 'Count'],
-        ['CRITICAL', stats.get('critical', 0)],
-        ['HIGH', stats.get('high', 0)],
-        ['MEDIUM', stats.get('medium', 0)],
-        ['LOW', stats.get('low', 0)],
-        ['INFO', stats.get('info', 0)]
+
+def _get_top_priorities(findings: List[Dict]) -> List[Dict]:
+    """
+    Extract top 3 remediation priorities from findings.
+    
+    Priority order:
+    1. Exploitable vulnerabilities (CRITICAL/HIGH)
+    2. Misconfigurations with security impact
+    3. Missing defensive controls
+    """
+    priorities = []
+    
+    # Priority 1: Critical/High vulnerabilities
+    critical_high = [
+        f for f in findings
+        if f.get('severity') in ['CRITICAL', 'HIGH', 'VULNERABILITY']
+        and f.get('confidence') == 'HIGH'
     ]
     
-    t = Table(data, colWidths=[3*inch, 2*inch])
-    t.setStyle(TableStyle([
-        ('BACKGROUND', (0, 0), (-1, 0), colors.grey),
-        ('TEXTCOLOR', (0, 0), (-1, 0), colors.whitesmoke),
-        ('ALIGN', (0, 0), (-1, -1), 'CENTER'),
-        ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
-        ('BOTTOMPADDING', (0, 0), (-1, 0), 12),
-        ('BACKGROUND', (0, 1), (-1, -1), colors.beige),
-        ('GRID', (0, 0), (-1, -1), 1, colors.black),
-        # Severity Colors
-        ('TEXTCOLOR', (0, 1), (0, 1), colors.red),      # Critical
-        ('TEXTCOLOR', (0, 2), (0, 2), colors.orange),   # High
-        ('TEXTCOLOR', (0, 3), (0, 3), colors.gold),     # Medium
-        ('TEXTCOLOR', (0, 4), (0, 4), colors.blue),     # Low
-    ]))
-    story.append(t)
-    story.append(Spacer(1, 24))
-
-    # --- Detailed Findings ---
-    story.append(Paragraph(f"Detailed Findings ({len(findings)})", subtitle_style))
-    story.append(Spacer(1, 12))
-
-    if not findings:
-        story.append(Paragraph("No vulnerabilities detected.", normal_style))
+    for finding in critical_high[:2]:  # Top 2 critical/high
+        priorities.append({
+            'title': finding.get('title'),
+            'severity': finding.get('severity'),
+            'remediation_summary': finding.get('remediation', 'See detailed report').split('\n')[0][:100]
+        })
     
-    for i, finding in enumerate(findings, 1):
-        title = finding.get('title', 'Unknown Issue')
-        severity = finding.get('severity', 'INFO').upper()
-        description = finding.get('description', '')
-        url = finding.get('affected_url', '')
-        remediation = finding.get('remediation', '')
+    # Priority 2: High-impact misconfigurations
+    if len(priorities) < 3:
+        misconfigs = [
+            f for f in findings
+            if f.get('severity') == 'MISCONFIGURATION'
+            and any(keyword in f.get('title', '').upper() for keyword in ['HSTS', 'CSP', 'TLS', 'S3'])
+        ]
         
-        # Color for severity
-        sev_color = colors.black
-        if severity == 'CRITICAL':
-            sev_color = colors.red
-        elif severity == 'HIGH':
-            sev_color = colors.orange
-        elif severity == 'MEDIUM':
-            sev_color = colors.gold
-        elif severity == 'LOW':
-            sev_color = colors.blue
+        for finding in misconfigs:
+            if len(priorities) >= 3:
+                break
+            priorities.append({
+                'title': finding.get('title'),
+                'severity': finding.get('severity'),
+                'remediation_summary': finding.get('remediation', 'See detailed report').split('\n')[0][:100]
+            })
+    
+    # Priority 3: Fill remaining with INFO findings if needed
+    if len(priorities) < 3:
+        remaining = [f for f in findings if f not in critical_high and f.get('severity') == 'INFO']
+        for finding in remaining:
+            if len(priorities) >= 3:
+                break
+            priorities.append({
+                'title': finding.get('title'),
+                'severity': finding.get('severity'),
+                'remediation_summary': finding.get('remediation', 'See detailed report').split('\n')[0][:100]
+            })
+    
+    return priorities[:3]  # Ensure max 3
+
+
+def format_executive_summary_markdown(summary: Dict) -> str:
+    """
+    Format executive summary as markdown for artifacts.
+    
+    Args:
+        summary: Output from generate_executive_summary()
         
-        # Heading
-        story.append(Paragraph(f"{i}. {title}", h3_style))
-        sev_text = (
-            f"<b>Severity:</b> "
-            f"<font color='{sev_color}'>{severity}</font>"
-        )
-        story.append(Paragraph(sev_text, normal_style))
-        
+    Returns:
+        Formatted markdown string
+    """
+    lines = []
+    
+    # Header
+    lines.append("# Security Scan - Executive Summary")
+    lines.append("")
+    lines.append(f"**Target**: {summary['scan_metadata']['target']}")
+    lines.append(f"**Scan Date**: {summary['scan_metadata']['date']}")
+    lines.append(f"**Mode**: {summary['scan_metadata']['mode'].title()}")
+    lines.append(f"**Duration**: {summary['scan_metadata']['duration']}")
+    lines.append("")
+    lines.append("---")
+    lines.append("")
+    
+    # Findings Summary
+    lines.append("## Findings Summary")
+    lines.append("")
+    lines.append(f"**Total Findings**: {summary['findings_summary']['total']}")
+    lines.append("")
+    
+    sev_counts = summary['findings_summary']['by_severity']
+    if sev_counts['CRITICAL'] > 0:
+        lines.append(f"- 🔴 **CRITICAL**: {sev_counts['CRITICAL']}")
+    if sev_counts['HIGH'] > 0:
+        lines.append(f"- 🟠 **HIGH**: {sev_counts['HIGH']}")
+    if sev_counts['VULNERABILITY'] > 0:
+        lines.append(f"- 🔴 **VULNERABILITY**: {sev_counts['VULNERABILITY']}")
+    if sev_counts['MEDIUM'] > 0:
+        lines.append(f"- 🟡 **MEDIUM**: {sev_counts['MEDIUM']}")
+    if sev_counts['LOW'] > 0:
+        lines.append(f"- 🔵 **LOW**: {sev_counts['LOW']}")
+    if sev_counts['MISCONFIGURATION'] > 0:
+        lines.append(f"- ⚙️ **MISCONFIGURATION**: {sev_counts['MISCONFIGURATION']}")
+    if sev_counts['INFO'] > 0:
+        lines.append(f"- ℹ️ **INFO**: {sev_counts['INFO']}")
+    
+    lines.append("")
+    
+    # Highest Risk
+    if summary['findings_summary']['highest_risk']:
+        hr = summary['findings_summary']['highest_risk']
+        lines.append("## Highest Risk Finding")
+        lines.append("")
+        lines.append(f"**{hr['title']}**")
+        lines.append(f"- Severity: {hr['severity']}")
+        lines.append(f"- Affected: `{hr['affected_url']}`")
+        lines.append("")
+    
+    # Top Priorities
+    if summary['top_3_priorities']:
+        lines.append("## Top 3 Remediation Priorities")
+        lines.append("")
+        for i, priority in enumerate(summary['top_3_priorities'], 1):
+            lines.append(f"### {i}. {priority['title']}")
+            lines.append(f"**Severity**: {priority['severity']}")
+            lines.append(f"**Quick Fix**: {priority['remediation_summary']}")
+            lines.append("")
+    
+    # Posture Score (Defense Mode only)
+    if summary.get('posture_score'):
+        ps = summary['posture_score']
+        lines.append("## Defense Posture Score")
+        lines.append("")
+        lines.append(f"**Score**: {ps['score']}/100 ({ps['rating']} {ps.get('rating_icon', '')})")
+        lines.append("")
+    
+    # Drift Summary
+    if summary.get('drift_summary'):
+        lines.append("## Changes Since Last Scan")
+        lines.append("")
+        lines.append(summary['drift_summary'])
+        lines.append("")
+    
+    # Not Tested Section
+    lines.append("---")
+    lines.append("")
+    lines.append(get_not_tested_section())
+    
+    return "\n".join(lines)
 
-        if url:
-            story.append(
-                Paragraph(f"<b>Affected Resource:</b> {url}", code_style)
-            )
 
-        story.append(Spacer(1, 6))
-        story.append(Paragraph("<b>Description:</b>", normal_style))
-        story.append(Paragraph(description, normal_style))
+def get_not_tested_section() -> str:
+    """
+    Return the 'Not Tested' transparency section.
+    
+    This section is added to ALL reports to explicitly state what
+    the scanner does NOT test. Builds trust through honesty.
+    """
+    return """## Not Tested
 
-        if remediation:
-            story.append(Spacer(1, 6))
-            story.append(Paragraph("<b>Remediation:</b>", normal_style))
-            story.append(Paragraph(remediation, normal_style))
+> [!NOTE]
+> **Scope Limitations**
+> 
+> This scanner performs automated technical security testing only.
+> The following are **NOT tested** and require additional assessment:
 
-        story.append(Spacer(1, 12))
-        # Separator
-        story.append(Paragraph("_" * 60, normal_style))
-        story.append(Spacer(1, 12))
+- **Business Logic**: Application-specific workflows and authorization rules
+- **Authorization Edge Cases**: Complex permission hierarchies beyond standard IDOR
+- **Zero-Day Vulnerabilities**: Unknown exploits not in public databases
+- **Social Engineering**: Phishing, pretexting, or human manipulation
+- **Physical Security**: Data center access, hardware tampering
+- **Insider Threats**: Malicious actions by trusted users
+- **API-Specific Logic**: Custom API authentication or rate limiting
+- **Third-Party Dependencies**: Vulnerabilities in external libraries (require SCA tools)
 
-    # Build PDF
-    doc.build(story)
-    buffer.seek(0)
-    return buffer
+> [!IMPORTANT]
+> This is a **technical security scanner**, not a full penetration test.
+> For production systems, supplement with manual testing and code review.
+"""
+
+
+def save_executive_summary(summary: Dict, output_path: str):
+    """
+    Save executive summary to markdown file.
+    
+    Args:
+        summary: Output from generate_executive_summary()
+        output_path: Path to save markdown file
+    """
+    markdown = format_executive_summary_markdown(summary)
+    
+    with open(output_path, 'w', encoding='utf-8') as f:
+        f.write(markdown)
+    
+    print(f"Executive summary saved to: {output_path}")

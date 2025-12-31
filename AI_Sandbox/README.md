@@ -111,7 +111,7 @@ cd ai-security-sandbox/AI_Sandbox
 cp backend/.env.example backend/.env
 
 # Edit backend/.env and add your Groq API key:
-# GROQ_API_KEY=gsk_your_key_here
+# GROQ_API_KEY=<your-groq-api-key-here>
 ```
 
 ### 2️⃣ Start with Docker (Recommended)

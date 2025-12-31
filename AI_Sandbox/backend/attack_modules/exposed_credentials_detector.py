@@ -1,6 +1,6 @@
 """
-Credential Exfiltration Module
-Demonstrates credential theft techniques for security awareness
+Exposed Credentials Detector Module
+Passively scans for publicly exposed credentials - educational and defensive use only
 """
 
 import re
@@ -11,7 +11,7 @@ from security_scanner import ScanResult
 logger = logging.getLogger(__name__)
 
 
-def exfiltrate_credentials(
+def detect_exposed_credentials(
     target_url: str,
     session,
     forms: List,
@@ -19,14 +19,20 @@ def exfiltrate_credentials(
     intensity: str
 ) -> List[ScanResult]:
     """
-    Educational module demonstrating credential exfiltration techniques
-
-    IMPORTANT: This runs on the SCANNER side, not the target.
-    It demonstrates what an attacker could do if they gained access.
+    Passive detection of publicly exposed credentials on target website
+    
+    SCOPE: Only scans target website's PUBLIC endpoints for credential exposure
+    NO active exfiltration - pure passive observation
+    
+    Checks for:
+    - Exposed .env files, config files
+    - AWS keys, API keys in responses
+    - Database connection strings
+    - Credentials in URL parameters
     """
     findings = []
 
-    logger.info("Running credential exfiltration simulation")
+    logger.info("Scanning for exposed credentials (passive)")
 
     try:
         # Only scan the TARGET website for exposed credentials
@@ -58,16 +64,15 @@ def exfiltrate_credentials(
                     ScanResult(
                         vuln_type='Data Exposure',
                         severity='CRITICAL',
-                        title=f'Exposed {cred_type} Credentials',
+                        title=f'Exposed {cred_type} Detected',
                         description=(
-                            f'Found {len(creds)} exposed {cred_type} '
-                            f'credential(s). This represents a critical '
-                            f'security breach.'
+                            f'Found {len(creds)} publicly exposed {cred_type}. '
+                            f'This represents a critical security risk.'
                         ),
                         affected_url=target_url,
                         proof_of_concept=_generate_credential_proof(creds),
                         remediation=f'''IMMEDIATE ACTIONS REQUIRED:
-1. Rotate ALL exposed {cred_type} credentials immediately
+1. Rotate ALL exposed {cred_type} immediately
 2. Revoke any active sessions using these credentials
 3. Audit access logs for unauthorized usage
 4. Implement secret management (AWS Secrets Manager, HashiCorp Vault)
@@ -75,12 +80,15 @@ def exfiltrate_credentials(
 6. Use environment variables with proper access controls
 7. Implement automated secret scanning in CI/CD pipeline''',
                         cvss_score=10.0,
-                        cwe_id='CWE-798'))
+                        cwe_id='CWE-798',
+                        confidence='HIGH',
+                        requires_manual_review=False))
 
     except Exception as e:
-        logger.error(f"Credential exfiltration simulation failed: {e}")
+        logger.error(f"Exposed credential detection failed: {e}")
 
     return findings
+
 
 
 # REMOVED: _check_environment_variables()

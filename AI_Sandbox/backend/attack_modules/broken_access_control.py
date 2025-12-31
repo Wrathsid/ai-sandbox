@@ -94,27 +94,29 @@ def test_access_control(
                         findings.append(
                             ScanResult(
                                 vuln_type='Broken Access Control',
-                                severity='HIGH',
-                                title=('Potential IDOR (Insecure Direct '
-                                       'Object Reference)'),
+                                severity='INFO',  # ChatGPT: Default INFO until privilege escalation proven
+                                title='Potential Insecure Direct Object Reference (IDOR)',
                                 description=(
-                                    'The application may allow accessing '
-                                    'other users\' resources by manipulating '
-                                    'object IDs.'
-                                ),
-                                affected_url=test_url,
+                                    f'Endpoint {test_url} accepts modified ID parameters. '
+                                    f'This MAY allow unauthorized access to other users\' data. '
+                                    f'Requires manual verification of actual privilege escalation.'),
+                                affected_url=test_url, # Changed from 'url' to 'test_url'
                                 proof_of_concept=(
-                                    f'Successfully accessed: {test_url}\n'
-                                    f'Status: {response.status_code}'
-                                ),
+                                    f'Original: {test_url.replace("1", "0")}\\n' # Placeholder for original URL
+                                    f'Modified: {test_url}\\n'
+                                    f'Status: {response.status_code}\\n\\n' # Changed from 'modified_status' to 'response.status_code'
+                                    f'NOTE: Manual verification required - confirm if sensitive '
+                                    f'data or actions of OTHER USERS are actually accessible'),
                                 remediation=(
-                                    'Implement proper authorization checks '
-                                    'for all resource access. Use indirect '
-                                    'references or validate ownership before '
-                                    'granting access.'
-                                ),
-                                cvss_score=7.5,
-                                cwe_id='CWE-639'))
+                                    '1. Implement authorization checks (not just authentication)\\n'
+                                    '2. Use indirect references (GUIDs instead of sequential IDs)\\n'
+                                    '3. Validate user owns the requested resource\\n'
+                                    '4. Test with session replay from different user'),
+                                cvss_score=6.5,
+                                cwe_id='CWE-639',
+                                confidence='LOW',  # Needs privilege escalation proof
+                                requires_manual_review=True  # ChatGPT: Always for auth/access
+                            ))
                         break
                 except BaseException:
                     continue

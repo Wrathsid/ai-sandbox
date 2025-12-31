@@ -1,0 +1,27 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ai-sandbox-backend
+  namespace: ai-sandbox
+spec:
+  template:
+    spec:
+      initContainers:
+        - name: patch-rate-limit
+          image: 674171865029.dkr.ecr.ap-southeast-1.amazonaws.com/vulnerablecodesandbox-backend:latest
+          command: ["sh", "-c"]
+          args:
+            - |
+              cp -r /app/* /app-patch/
+              sed -i 's/60 per minute/200 per minute/g' /app-patch/app.py
+          volumeMounts:
+            - name: app-patch
+              mountPath: /app-patch
+      containers:
+        - name: backend
+          volumeMounts:
+            - name: app-patch
+              mountPath: /app
+      volumes:
+        - name: app-patch
+          emptyDir: {}
