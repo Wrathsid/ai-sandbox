@@ -4,6 +4,7 @@ import CyberPromptJobsUI from './components/CyberPromptJobsUI';
 import AttackDashboard from './components/AttackDashboard';
 import BlueTeamDashboard from './components/BlueTeamDashboard';
 import SecurityScanner from './components/SecurityScanner';
+import CyberRange from './components/CyberRange';
 import './index.css';
 import './performance.css';
 
@@ -14,6 +15,7 @@ function App() {
         <nav className="main-nav">
           <Link to="/" className="nav-link home">🏠 Home</Link>
           <Link to="/scanner" className="nav-link scanner">🔍 Security Scanner</Link>
+          <Link to="/cyber-range" className="nav-link cyber-range">🎮 Cyber Range</Link>
         </nav>
 
         <Routes>
@@ -21,6 +23,7 @@ function App() {
           <Route path="/attack" element={<AttackDashboard />} />
           <Route path="/defense" element={<BlueTeamDashboard />} />
           <Route path="/scanner" element={<SecurityScanner />} />
+          <Route path="/cyber-range" element={<CyberRange />} />
         </Routes>
       </div>
     </Router>
