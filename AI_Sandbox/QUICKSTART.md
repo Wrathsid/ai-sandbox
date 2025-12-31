@@ -31,7 +31,7 @@ SUPABASE_SERVICE_ROLE_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhY
 SUPABASE_PROJECT_ID=gypuodctimmludpilfrn
 
 # AI Configuration
-GEMINI_API_KEY=AIzaSyBAuL5S24CpafvRmRO_omJjPUUzFgKfMp4
+GEMINI_API_KEY=<YOUR_GEMINI_API_KEY>
 AI_MODEL=gemini-1.5-flash
 
 # Job Execution

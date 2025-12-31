@@ -130,7 +130,7 @@ if ($LASTEXITCODE -eq 0) {
       --template-body file://cloudformation-template.yaml `
       --parameters ParameterKey=Environment,ParameterValue=dev `
                    ParameterKey=DBPassword,ParameterValue=devAiSandbox2024! `
-                   ParameterKey=GeminiApiKey,ParameterValue=AIzaSyDgnP4pYq1MxsG8qGpGzF5wjJKqLmNpQr0 `
+                   ParameterKey=GeminiApiKey,ParameterValue=<YOUR_GEMINI_API_KEY> `
       --capabilities CAPABILITY_NAMED_IAM `
       --region ap-southeast-1
     
@@ -147,7 +147,7 @@ if ($LASTEXITCODE -eq 0) {
       --template-body file://cloudformation-template.yaml `
       --parameters ParameterKey=Environment,ParameterValue=dev `
                    ParameterKey=DBPassword,ParameterValue=devAiSandbox2024! `
-                   ParameterKey=GeminiApiKey,ParameterValue=AIzaSyDgnP4pYq1MxsG8qGpGzF5wjJKqLmNpQr0 `
+                   ParameterKey=GeminiApiKey,ParameterValue=<YOUR_GEMINI_API_KEY> `
       --capabilities CAPABILITY_NAMED_IAM `
       --region ap-southeast-1
     
