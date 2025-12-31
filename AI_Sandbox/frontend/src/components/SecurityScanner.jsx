@@ -124,47 +124,48 @@ const SecurityScanner = () => {
     };
 
     const pollScanStatus = async (id) => {
-        let pollInterval = 2000; // Start with 2 seconds for responsiveness
         const startTime = Date.now();
-        const maxDuration = 240000; // 4 minutes timeout (matches backend)
+        const maxDuration = 240000; // 4 minutes timeout
 
-        const interval = setInterval(async () => {
+        const poll = async () => {
             const elapsed = Date.now() - startTime;
 
-            // Adaptive polling: increase interval as scan progresses
-            if (elapsed > 180000) { // After 3 minutes
-                pollInterval = 10000; // Poll every 10 seconds
-            } else if (elapsed > 60000) { // After 1 minute
-                pollInterval = 5000; // Poll every 5 seconds
-            }
-
+            // Check timeout
             if (elapsed > maxDuration) {
-                clearInterval(interval);
-                const timeoutMsg = 'Scan timed out after 4 minutes. The target may be unresponsive or require longer analysis.';
+                const timeoutMsg = 'Scan timed out after 4 minutes. The target may be unresponsive.';
                 toast.error(timeoutMsg, { id: 'scan-toast' });
                 setError(timeoutMsg);
                 setScanning(false);
                 return;
             }
 
+            // Adaptive polling intervals
+            let pollInterval = 2000; // Default 2 seconds
+            if (elapsed > 180000) {
+                pollInterval = 10000; // After 3 min: poll every 10s
+            } else if (elapsed > 60000) {
+                pollInterval = 5000; // After 1 min: poll every 5s
+            }
+
             try {
                 const statusResponse = await fetch(`${API_BASE_URL}/api/v1/scanner/status/${id}`);
 
-                // Handle rate limiting with exponential backoff
+                // Handle rate limiting
                 if (statusResponse.status === 429) {
                     console.warn('Rate limited, backing off...');
-                    pollInterval = Math.min(pollInterval * 1.5, 10000); // Max 10 seconds
+                    setTimeout(poll, Math.min(pollInterval * 1.5, 15000));
                     return;
                 }
 
                 if (!statusResponse.ok) {
                     console.warn('Status check failed, will retry...');
+                    setTimeout(poll, pollInterval);
                     return;
                 }
 
                 const statusData = await statusResponse.json();
 
-                // Update toast with progress if available
+                // Update progress toast
                 if (statusData.progress && statusData.status === 'running') {
                     const { current_module, completed_modules, total_modules } = statusData.progress;
                     toast.loading(
@@ -174,7 +175,6 @@ const SecurityScanner = () => {
                 }
 
                 if (statusData.status === 'completed') {
-                    clearInterval(interval);
                     try {
                         const resultsResponse = await fetch(`${API_BASE_URL}/api/v1/scanner/results/${id}`);
                         if (!resultsResponse.ok) throw new Error(`Failed to fetch results: ${resultsResponse.status}`);
@@ -188,17 +188,25 @@ const SecurityScanner = () => {
                         setError('Scan completed but failed to fetch results: ' + resultErr.message);
                         setScanning(false);
                     }
+                    return; // Stop polling
                 } else if (statusData.status === 'failed') {
-                    clearInterval(interval);
                     toast.error(statusData.error || 'Scan failed', { id: 'scan-toast' });
                     setError(statusData.error || 'Scan failed');
                     setScanning(false);
+                    return; // Stop polling
                 }
+
+                // Continue polling
+                setTimeout(poll, pollInterval);
             } catch (err) {
-                // Poll error, will retry
                 console.warn('Poll error:', err.message);
+                // Retry on network error
+                setTimeout(poll, pollInterval);
             }
-        }, pollInterval);
+        };
+
+        // Start polling
+        poll();
     };
 
     const copyToClipboard = (text) => {
