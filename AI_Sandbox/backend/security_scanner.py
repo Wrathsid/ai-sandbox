@@ -351,6 +351,11 @@ class SecurityScanner:
                 )
             }
 
+            # Initialize defense metrics
+            risk_level = None
+            compliance_score = None
+            posture_score = None
+
             # Defense Mode: Transform findings to focus on security posture
             if mode == 'defense':
                 enriched_findings = self._transform_for_defense_mode(enriched_findings)
