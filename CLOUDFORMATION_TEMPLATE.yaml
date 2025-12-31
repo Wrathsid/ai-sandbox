@@ -464,6 +464,120 @@ Resources:
       ClusterName: !Ref EKSCluster
       ResolveConflicts: OVERWRITE
 
+  # CloudTrail - Audit Logging
+  CloudTrailLogsBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketName: !Sub '${Environment}-ai-sandbox-cloudtrail-${AWS::AccountId}-${AWS::Region}'
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      VersioningConfiguration:
+        Status: Enabled
+      LifecycleConfiguration:
+        Rules:
+          - Id: DeleteOldLogs
+            Status: Enabled
+            ExpirationInDays: 90
+      Tags:
+        - Key: Name
+          Value: !Sub '${Environment}-ai-sandbox-cloudtrail-logs'
+        - Key: Environment
+          Value: !Ref Environment
+
+  CloudTrailLogsBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref CloudTrailLogsBucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: AWSCloudTrailAclCheck
+            Effect: Allow
+            Principal:
+              Service: cloudtrail.amazonaws.com
+            Action: s3:GetBucketAcl
+            Resource: !GetAtt CloudTrailLogsBucket.Arn
+          - Sid: AWSCloudTrailWrite
+            Effect: Allow
+            Principal:
+              Service: cloudtrail.amazonaws.com
+            Action: s3:PutObject
+            Resource: !Sub '${CloudTrailLogsBucket.Arn}/*'
+            Condition:
+              StringEquals:
+                s3:x-amz-acl: bucket-owner-full-control
+
+  CloudTrail:
+    Type: AWS::CloudTrail::Trail
+    DependsOn: CloudTrailLogsBucketPolicy
+    Properties:
+      TrailName: !Sub '${Environment}-ai-sandbox-trail'
+      S3BucketName: !Ref CloudTrailLogsBucket
+      IncludeGlobalServiceEvents: true
+      IsLogging: true
+      IsMultiRegionTrail: false
+      EnableLogFileValidation: true
+      EventSelectors:
+        - ReadWriteType: All
+          IncludeManagementEvents: true
+          DataResources:
+            # Log S3 data events (for scanner S3 discovery module)
+            - Type: AWS::S3::Object
+              Values:
+                - !Sub '${ArtifactsBucket.Arn}/*'
+            # Log RDS events (for scanner database modules)
+            - Type: AWS::RDS::DBInstance
+              Values:
+                - '*'
+      Tags:
+        - Key: Name
+          Value: !Sub '${Environment}-ai-sandbox-cloudtrail'
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: Purpose
+          Value: Educational security monitoring
+
+  # GuardDuty - Threat Detection
+  GuardDutyDetector:
+    Type: AWS::GuardDuty::Detector
+    Properties:
+      Enable: true
+      FindingPublishingFrequency: FIFTEEN_MINUTES
+      DataSources:
+        S3Logs:
+          Enable: true
+        Kubernetes:
+          AuditLogs:
+            Enable: true
+        MalwareProtection:
+          ScanEc2InstanceWithFindings:
+            EbsVolumes:
+              Enable: true
+      Tags:
+        - Key: Name
+          Value: !Sub '${Environment}-ai-sandbox-guardduty'
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: Purpose
+          Value: Threat detection for AI sandbox
+
+  # CloudWatch Log Group for CloudTrail Insights
+  CloudTrailLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/cloudtrail/${Environment}-ai-sandbox'
+      RetentionInDays: 30
+      Tags:
+        - Key: Name
+          Value: !Sub '${Environment}-ai-sandbox-cloudtrail-logs'
+        - Key: Environment
+          Value: !Ref Environment
+
 
 Outputs:
   VPCId:
@@ -537,3 +651,21 @@ Outputs:
     Value: !Ref BackendTargetGroup
     Export:
       Name: !Sub '${Environment}-ai-sandbox-backend-tg-arn'
+
+  CloudTrailBucketName:
+    Description: CloudTrail Logs S3 Bucket Name
+    Value: !Ref CloudTrailLogsBucket
+    Export:
+      Name: !Sub '${Environment}-ai-sandbox-cloudtrail-bucket'
+
+  CloudTrailArn:
+    Description: CloudTrail ARN
+    Value: !GetAtt CloudTrail.Arn
+    Export:
+      Name: !Sub '${Environment}-ai-sandbox-cloudtrail-arn'
+
+  GuardDutyDetectorId:
+    Description: GuardDuty Detector ID
+    Value: !Ref GuardDutyDetector
+    Export:
+      Name: !Sub '${Environment}-ai-sandbox-guardduty-detector'

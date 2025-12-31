@@ -50,6 +50,8 @@ A full-stack application providing:
 - **S3 Storage**: Artifact and log storage
 - **ECR**: Private Docker registry
 - **Application Load Balancer**: External traffic management
+- **CloudTrail**: Comprehensive API audit logging
+- **GuardDuty**: AI-powered threat detection and security monitoring
 
 ### Developer Features
 - **CI/CD Pipeline**: GitHub Actions for automated deployment
