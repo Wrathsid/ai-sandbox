@@ -18,7 +18,7 @@ spec:
       serviceAccountName: ai-sandbox-sa
       containers:
         - name: backend
-          image: 674171865029.dkr.ecr.ap-southeast-1.amazonaws.com/vulnerablecodesandbox-backend:v27
+          image: 674171865029.dkr.ecr.ap-southeast-1.amazonaws.com/vulnerablecodesandbox-backend:v28
           ports:
             - containerPort: 5000
           command:

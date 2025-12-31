@@ -22,6 +22,19 @@ def enumerate_subdomains(
     domain = parsed.netloc.replace('www.', '').replace(
         ':' + str(parsed.port) if parsed.port else '', '')
 
+    # Skip subdomain enumeration for S3, CloudFront, and similar CDN domains
+    if any(skip in domain.lower() for skip in ['s3', 'cloudfront', 'amazonaws.com', 'azureedge.net', 'cloudflare']):
+        return [ScanResult(
+            vuln_type="Subdomain Enumeration",
+            severity="INFO",
+            title="Skipped: CDN/Cloud Storage Domain",
+            description=f"Subdomain enumeration skipped for {domain} as it appears to be a CDN or cloud storage domain without meaningful subdomains.",
+            affected_url=target_url,
+            proof_of_concept="N/A - Automated skip",
+            remediation="This is informational only. No action needed.",
+            cvss_score=0.0
+        )]
+
     # Common subdomain prefixes
     common_subdomains = [
         'www',
@@ -124,10 +137,11 @@ def enumerate_subdomains(
                 try:
                     url = f"{protocol}://{full_domain}"
                     response = session.get(
-                        url, timeout=5, verify=False, allow_redirects=False)
+                        url, timeout=3, verify=False, allow_redirects=False)
                     if response.status_code < 500:
                         accessible_protocols.append(protocol)
-                except BaseException:
+                except Exception:
+                    # Timeout, connection error, or other issues
                     pass
 
             severity = "MEDIUM" if subdomain in [
