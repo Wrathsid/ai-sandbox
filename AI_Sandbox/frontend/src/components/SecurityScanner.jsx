@@ -220,7 +220,12 @@ const SecurityScanner = () => {
         return colors[severity] || 'bg-slate-500 text-white border-slate-500';
     };
 
-    const generatePDF = (data) => {
+    // Validate data
+        if (!data || !data.findings) {
+            toast.error('No scan data available to export');
+            return;
+        }
+
         const doc = new jsPDF();
         
         // Header
@@ -233,15 +238,15 @@ const SecurityScanner = () => {
         // Metadata
         doc.setFontSize(10);
         doc.setTextColor(148, 163, 184); // Slate 400
-        doc.text(`Target: ${data.target_url}`, 20, 50);
+        doc.text(`Target: ${data.target_url || 'Unknown Target'}`, 20, 50);
         doc.text(`Date: ${new Date().toLocaleString()}`, 20, 56);
         doc.text(`Findings: ${data.findings.length}`, 20, 62);
         
         // Findings Table
         const findingsData = data.findings.map(f => [
-            f.severity, 
-            f.title, 
-            f.description.substring(0, 100) + '...',
+            f.severity || 'Info', 
+            f.title || 'Unknown Issue', 
+            (f.description || '').substring(0, 100) + '...',
             f.remediation ? 'Yes' : 'No'
         ]);
 

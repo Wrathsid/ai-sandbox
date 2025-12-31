@@ -62,6 +62,11 @@ Professional penetration testing toolkit with **30+ attack modules**:
 - Natural language security reports
 - Context-aware recommendations
 
+### 📄 Executive Reporting
+- **Instant PDF Export**: Generate professional security reports directly in the browser.
+- **Client-Side Generation**: Privacy-focused; no sensitive scan data is stored on servers or logged.
+- **Detailed Metrics**: Includes severity breakdown, vulnerability descriptions, and remediation status.
+
 ---
 
 ## 🏗️ Architecture
