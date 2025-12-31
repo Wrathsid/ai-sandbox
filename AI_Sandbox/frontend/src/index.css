@@ -561,16 +561,6 @@ textarea::placeholder {
     font-size: 0.85rem;
   }
 }
-/* Cyber Range tab styling */
-  color: #00ff00;
-  border: 1px solid rgba(0, 255, 0, 0.3);
-  font-family: 'JetBrains Mono', monospace;
-  text-shadow: 0 0 10px rgba(0, 255, 0, 0.5);
-}
-
-  border-color: #00ff00;
-  box-shadow: 0 4px 20px rgba(0, 255, 0, 0.4), 0 0 30px rgba(0, 255, 0, 0.3);
-}
 
 
 /* New Tab Styling */
