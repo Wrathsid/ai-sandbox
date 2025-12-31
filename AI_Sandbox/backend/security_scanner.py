@@ -351,7 +351,18 @@ class SecurityScanner:
                 )
             }
 
-            return {
+            # Defense Mode: Transform findings to focus on security posture
+            if mode == 'defense':
+                enriched_findings = self._transform_for_defense_mode(enriched_findings)
+                
+                # Calculate defensive metrics
+                risk_level = self._calculate_risk_level(severity_counts)
+                compliance_score = self._calculate_compliance_score(enriched_findings)
+                
+                # Add to security_score (rename for defense mode clarity)
+                posture_score = security_score
+
+            result = {
                 'success': True,
                 'scan_id': scan_id,
                 'target_url': target_url,
@@ -378,6 +389,14 @@ class SecurityScanner:
                 },
                 'completed_at': datetime.now(timezone.utc).isoformat()
             }
+
+            # Add defense-specific metrics
+            if mode == 'defense':
+                result['risk_level'] = risk_level
+                result['compliance_score'] = compliance_score
+                result['posture_score'] = posture_score
+
+            return result
 
         except Exception as e:
             logger.error(f"Scan failed: {e}")
@@ -1036,3 +1055,72 @@ class SecurityScanner:
             'vulnerabilities_found': self.scan_progress[
                 'vulnerabilities_found']
         }
+
+    def _transform_for_defense_mode(self, findings: List[Dict]) -> List[Dict]:
+        """Transform findings for defense mode - filter and reframe"""
+        defense_findings = []
+        
+        # Configuration/Posture issues (always include)
+        config_types = [
+            'Security Headers',
+            'SSL/TLS',
+            'CORS',
+            'Information Disclosure',
+            'Security Misconfiguration',
+            'Certificate Intelligence',
+            'Subdomain Enumeration',
+            'Infrastructure Mapping'
+        ]
+        
+        for finding in findings:
+            # Include all configuration findings
+            if any(config_type.lower() in finding['vuln_type'].lower() for config_type in config_types):
+                defense_findings.append(finding)
+            # Include HIGH/CRITICAL exploit findings (for awareness)
+            elif finding['severity'] in ['HIGH', 'CRITICAL']:
+                # Reframe as defensive recommendation
+                finding = finding.copy()
+                finding['title'] = f"[Action Required] {finding['title']}"
+                finding['description'] = f"Security Gap Detected: {finding['description']}"
+                defense_findings.append(finding)
+            # Filter out LOW-severity attack-specific findings
+            elif finding['severity'] not in ['INFO', 'LOW']:
+                defense_findings.append(finding)
+                
+        return defense_findings
+
+    def _calculate_risk_level(self, severity_counts: Dict) -> str:
+        """Calculate overall risk level based on severity distribution"""
+        if severity_counts.get('critical', 0) > 0:
+            return 'CRITICAL'
+        elif severity_counts.get('high', 0) >= 3:
+            return 'HIGH'
+        elif severity_counts.get('high', 0) > 0 or severity_counts.get('medium', 0) >= 5:
+            return 'MEDIUM'
+        elif severity_counts.get('medium', 0) > 0 or severity_counts.get('low', 0) >= 5:
+            return 'LOW'
+        else:
+            return 'MINIMAL'
+
+    def _calculate_compliance_score(self, findings: List[Dict]) -> int:
+        """Calculate compliance score (0-100) based on security controls"""
+        total_checks = 10  # Standard security controls
+        passed_checks = total_checks
+        
+        # Deduct points for missing controls
+        control_checks = {
+            'Security Headers': -2,  # CSP, X-Frame-Options, etc.
+            'SSL/TLS': -3,  # Certificate issues
+            'CORS': -1,  # Misconfiguration
+            'Information Disclosure': -1,  # Server banners
+        }
+        
+        for finding in findings:
+            for control, penalty in control_checks.items():
+                if control.lower() in finding['vuln_type'].lower() and finding['severity'] in ['HIGH', 'CRITICAL']:
+                    passed_checks += penalty
+                    
+        # Ensure score is between 0-100
+        compliance_score = max(0, min(100, int((passed_checks / total_checks) * 100)))
+        return compliance_score
+
