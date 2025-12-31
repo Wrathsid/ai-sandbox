@@ -220,7 +220,8 @@ const SecurityScanner = () => {
         return colors[severity] || 'bg-slate-500 text-white border-slate-500';
     };
 
-    // Validate data
+    const generatePDF = (data) => {
+        // Validate data
         if (!data || !data.findings) {
             toast.error('No scan data available to export');
             return;
