@@ -544,6 +544,46 @@ const SecurityScanner = () => {
                                             );
                                         })}
                                     </div>
+
+                                    {/* Defense Mode Metrics */}
+                                    {results.mode === 'defense' && (results.risk_level || results.compliance_score !== undefined) && (
+                                        <div className="mt-4 grid grid-cols-3 gap-3">
+                                            {results.risk_level && (
+                                                <div className="bg-bg-800/40 rounded-lg p-3 border border-slate-700/30">
+                                                    <div className="text-xs text-slate-500 uppercase mb-1">Risk Level</div>
+                                                    <div className={`text-lg font-bold ${
+                                                        results.risk_level === 'CRITICAL' ? 'text-red-500' :
+                                                        results.risk_level === 'HIGH' ? 'text-orange-500' :
+                                                        results.risk_level === 'MEDIUM' ? 'text-yellow-400' :
+                                                        results.risk_level === 'LOW' ? 'text-cyan-400' :
+                                                        'text-green-400'
+                                                    }`}>
+                                                        {results.risk_level}
+                                                    </div>
+                                                </div>
+                                            )}
+                                            {results.compliance_score !== undefined && (
+                                                <div className="bg-bg-800/40 rounded-lg p-3 border border-slate-700/30">
+                                                    <div className="text-xs text-slate-500 uppercase mb-1">Compliance</div>
+                                                    <div className={`text-lg font-bold ${
+                                                        results.compliance_score >= 80 ? 'text-green-400' :
+                                                        results.compliance_score >= 60 ? 'text-yellow-400' :
+                                                        'text-orange-500'
+                                                    }`}>
+                                                        {results.compliance_score}%
+                                                    </div>
+                                                </div>
+                                            )}
+                                            {results.posture_score !== undefined && (
+                                                <div className="bg-bg-800/40 rounded-lg p-3 border border-slate-700/30">
+                                                    <div className="text-xs text-slate-500 uppercase mb-1">Posture Score</div>
+                                                    <div className="text-lg font-bold text-neon-cyan">
+                                                        {results.posture_score}/100
+                                                    </div>
+                                                </div>
+                                            )}
+                                        </div>
+                                    )}
                                 </motion.div>
 
                                 {/* Findings Detail Card */}
