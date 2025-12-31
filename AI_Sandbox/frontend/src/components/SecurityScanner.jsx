@@ -19,9 +19,12 @@ import {
     FileWarning,
     Settings,
     CheckCircle,
-    RefreshCw
+    RefreshCw,
+    FileText
 } from 'lucide-react';
 import { Toaster, toast } from 'react-hot-toast';
+import jsPDF from 'jspdf';
+import autoTable from 'jspdf-autotable';
 import LiveConsole from './LiveConsole';
 import { RemediationOption } from './RemediationComponents';
 import { detectEnvironment, parseRemediationOptions } from './remediationHelpers';
@@ -215,6 +218,46 @@ const SecurityScanner = () => {
             INFO: 'bg-slate-500 text-white border-slate-500'
         };
         return colors[severity] || 'bg-slate-500 text-white border-slate-500';
+    };
+
+    const generatePDF = (data) => {
+        const doc = new jsPDF();
+        
+        // Header
+        doc.setFillColor(15, 23, 42); // Dark blue header
+        doc.rect(0, 0, 210, 40, 'F');
+        doc.setFontSize(22);
+        doc.setTextColor(255, 255, 255);
+        doc.text("AI SANDBOX - EXECUTIVE REPORT", 20, 25);
+        
+        // Metadata
+        doc.setFontSize(10);
+        doc.setTextColor(148, 163, 184); // Slate 400
+        doc.text(`Target: ${data.target_url}`, 20, 50);
+        doc.text(`Date: ${new Date().toLocaleString()}`, 20, 56);
+        doc.text(`Findings: ${data.findings.length}`, 20, 62);
+        
+        // Findings Table
+        const findingsData = data.findings.map(f => [
+            f.severity, 
+            f.title, 
+            f.description.substring(0, 100) + '...',
+            f.remediation ? 'Yes' : 'No'
+        ]);
+
+        autoTable(doc, {
+            startY: 70,
+            head: [['Severity', 'Vulnerability', 'Description', 'Remediation']],
+            body: findingsData,
+            headStyles: { fillColor: [6, 182, 212] }, // Neon Cyan
+            styles: { fontSize: 8 },
+            columnStyles: {
+                0: { fontStyle: 'bold' } // Severity column bold
+            }
+        });
+
+        doc.save('security_report.pdf');
+        toast.success('Report downloaded successfully');
     };
 
     return (
@@ -442,9 +485,18 @@ const SecurityScanner = () => {
                                             </h2>
                                             <p className="text-sm text-slate-400 mt-1">{results.target_url}</p>
                                         </div>
-                                        <div className="text-right">
-                                            <div className="text-2xl font-bold text-neon-cyan">{results.findings?.length || 0}</div>
-                                            <div className="text-xs text-slate-500 uppercase">Findings</div>
+                                        <div className="flex items-center gap-4">
+                                            <button 
+                                                onClick={() => generatePDF(results)}
+                                                className="flex items-center gap-2 px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-lg border border-slate-600 transition-all font-bold text-sm"
+                                            >
+                                                <FileText size={16} />
+                                                Export Report
+                                            </button>
+                                            <div className="text-right">
+                                                <div className="text-2xl font-bold text-neon-cyan">{results.findings?.length || 0}</div>
+                                                <div className="text-xs text-slate-500 uppercase">Findings</div>
+                                            </div>
                                         </div>
                                     </div>
 
