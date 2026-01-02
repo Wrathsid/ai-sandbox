@@ -19,6 +19,13 @@ urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
 logger = logging.getLogger(__name__)
 
+# Request budgets per intensity level
+INTENSITY_BUDGETS = {
+    'passive': 15,      # Minimal probing
+    'active': 50,       # Standard scanning
+    'aggressive': 120   # Deep analysis
+}
+
 
 class ScanResult:
     """Represents a single security finding"""
@@ -146,6 +153,15 @@ class SecurityScanner:
             'requests_sent': 0,
             'vulnerabilities_found': 0
         }
+        
+        # Request budgeting for intensity control
+        self.request_budget = 0
+        self.budget_exhausted = False
+        
+        # Target analysis results
+        self.target_analysis = None
+        self.executed_modules = []
+        self.skipped_modules = []
 
     def _compute_module_hash(self) -> str:
         """
@@ -209,6 +225,26 @@ class SecurityScanner:
         self.session.headers.update({
             'User-Agent': random.choice(user_agents)
         })
+    
+    def _check_budget(self) -> bool:
+        """
+        Verify request budget not exceeded
+        
+        Returns:
+            True if budget allows more requests, False if exhausted
+        """
+        if self.request_budget == 0:
+            return True  # No budget set yet
+            
+        if self.scan_progress['requests_sent'] >= self.request_budget:
+            if not self.budget_exhausted:
+                logger.warning(
+                    f"Request budget exhausted: {self.scan_progress['requests_sent']}/"
+                    f"{self.request_budget} requests sent"
+                )
+                self.budget_exhausted = True
+            return False
+        return True
 
     def scan(
             self,
@@ -240,6 +276,35 @@ class SecurityScanner:
         scan_id = self._generate_scan_id(target_url, mode, intensity)
         module_hash = self._compute_module_hash()
         self.findings = []
+        self.executed_modules = []
+        self.skipped_modules = []
+        
+        # Set request budget based on intensity
+        self.request_budget = INTENSITY_BUDGETS.get(intensity, 50)
+        self.budget_exhausted = False
+        logger.info(f"Request budget for '{intensity}' intensity: {self.request_budget}")
+        
+        # Defense mode is intentionally disabled
+        if mode == 'defense':
+            logger.info("Defense mode requested but is currently disabled")
+            return {
+                'success': False,
+                'mode': 'defense',
+                'message': 'Defense mode is temporarily disabled. Posture analysis engine is under development.',
+                'findings': [],
+                'statistics': {
+                    'total_checks': 0,
+                    'severity_counts': {
+                        'critical': 0,
+                        'high': 0,
+                        'medium': 0,
+                        'low': 0,
+                        'info': 0
+                    }
+                },
+                'target_url': target_url,
+                'scan_id': scan_id
+            }
         
         # Set scan timeout (4 minutes max)
         self.scan_timeout_seconds = 240
@@ -256,8 +321,18 @@ class SecurityScanner:
                     'error': 'Invalid or unreachable target URL',
                     'target_status': self.target_status
                 }
+            
+            # Step 2: Analyze target type (static vs dynamic)
+            from target_analyzer import detect_target_type
+            self.target_analysis = detect_target_type(target_url, self.session)
+            
+            logger.info(
+                f"Target: {self.target_analysis['type'].upper()} "
+                f"({self.target_analysis['platform']}, "
+                f"confidence: {self.target_analysis['confidence']})"
+            )
 
-            # Step 2: Initial reconnaissance
+            # Step 3: Initial reconnaissance
             # Hacker-grade: Use deeper crawling for aggressive scans
             crawl_depth = {
                 'passive': 1,
@@ -391,6 +466,21 @@ class SecurityScanner:
                     'modules_executed': self.scan_progress[
                         'completed_modules'],
                     'total_modules': self.scan_progress['total_modules']
+                },
+                # TRANSPARENCY METADATA (proves intensity is real)
+                'scan_metadata': {
+                    'mode': mode,
+                    'intensity': intensity,
+                    'target_type': self.target_analysis['type'] if self.target_analysis else 'unknown',
+                    'platform': self.target_analysis['platform'] if self.target_analysis else 'unknown',
+                    'detection_confidence': self.target_analysis['confidence'] if self.target_analysis else 'unknown',
+                    'request_budget': self.request_budget,
+                    'budget_exhausted': self.budget_exhausted,
+                    'modules_executed': len(self.executed_modules),
+                    'modules_skipped': len(self.skipped_modules),
+                    'execution_details': self.executed_modules,
+                    'skipped_details': self.skipped_modules,
+                    'detection_indicators': self.target_analysis['indicators'] if self.target_analysis else []
                 },
                 'completed_at': datetime.now(timezone.utc).isoformat()
             }
@@ -868,6 +958,61 @@ class SecurityScanner:
                 f"Skipping {len(recon_modules) + len(attack_modules) - len(infrastructure_modules)} "
                 f"content-dependent modules due to target unavailability")
         
+        # STATIC SITE FILTERING: Skip irrelevant modules for static sites
+        if (self.target_analysis and 
+            self.target_analysis['type'] == 'static'):
+            
+            confidence = self.target_analysis['confidence']
+            platform = self.target_analysis['platform']
+            
+            # Define modules to skip for static sites
+            static_skip_modules = [
+                'SQL Injection Test',
+                'XSS Detection',
+                'CSRF Test',
+                'SSRF Detection',
+                'Deserialization Test',
+                'Authentication Bypass',
+                'Broken Access Control',
+                'API Security Test'
+            ]
+            
+            # Handle confidence levels
+            if confidence == 'high':
+                # Strict filtering - skip all injection modules
+                logger.info(
+                    f"Static site detected (platform: {platform}, confidence: {confidence}) - "
+                    f"skipping injection/exploitation modules")
+                filtered_modules = [
+                    (name, func) for name, func in all_modules 
+                    if name not in static_skip_modules
+                ]
+                
+                # Track skipped modules
+                for name in static_skip_modules:
+                    if any(m[0] == name for m in all_modules):
+                        self.skipped_modules.append({
+                            'name': name,
+                            'reason': f'Static {platform} site detected (no server-side code)'
+                        })
+                
+                all_modules = filtered_modules
+                logger.info(f"Filtered to {len(all_modules)} modules for static site")
+                
+            elif confidence == 'medium':
+                # Limited probing allowed
+                logger.warning(
+                    f"Medium confidence static detection ({platform}) - "
+                    f"limited probing enabled")
+                # Don't skip modules, but they'll get fewer requests due to budget
+                
+            # Cap aggressive behavior for static sites
+            if intensity == 'aggressive' and confidence in ['high', 'medium']:
+                logger.info(
+                    "Aggressive + Static = Deep config analysis "
+                    "(no fuzzing/validation phase)")
+                # Validation phase will be skipped in module execution
+        
         self.scan_progress['total_modules'] = len(all_modules)
 
         for module_name, test_func in all_modules:
@@ -883,8 +1028,18 @@ class SecurityScanner:
                     f"Returning partial results with {len(self.findings)} findings.")
                 break
             
+            # Check request budget
+            if not self._check_budget():
+                logger.warning(
+                    f"Request budget exhausted. Stopping scan with {len(self.findings)} findings.")
+                break
+            
             self.scan_progress['current_module'] = module_name
             logger.info(f"Running: {module_name}")
+            
+            # Track execution start
+            module_start_time = datetime.now(timezone.utc)
+            requests_before = self.scan_progress['requests_sent']
 
             try:
                 results = test_func(
@@ -901,6 +1056,17 @@ class SecurityScanner:
                         self.findings)
 
                 self.scan_progress['completed_modules'] += 1
+                
+                # Track module execution stats
+                module_duration = (datetime.now(timezone.utc) - module_start_time).total_seconds()
+                module_requests = self.scan_progress['requests_sent'] - requests_before
+                
+                self.executed_modules.append({
+                    'name': module_name,
+                    'duration': round(module_duration, 2),
+                    'requests': module_requests,
+                    'findings': len(results) if results else 0
+                })
 
             except Exception as e:
                 logger.error(f"Attack module '{module_name}' failed: {e}")

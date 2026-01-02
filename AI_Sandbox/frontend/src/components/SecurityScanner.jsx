@@ -52,7 +52,6 @@ const gentleConfig = {
 
 const SecurityScanner = () => {
     const [targetUrl, setTargetUrl] = useState('');
-    const [mode, setMode] = useState('attack');
     const [intensity, setIntensity] = useState('active');
     const [scanning, setScanning] = useState(false);
     const [scanStartTime, setScanStartTime] = useState(null);
@@ -101,7 +100,7 @@ const SecurityScanner = () => {
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     url: targetUrl,
-                    mode,
+                    mode: 'attack',
                     intensity,
                     confirmed: true,
                     deep_packet_inspection: false,  // Disabled: has false positives
@@ -355,28 +354,12 @@ const SecurityScanner = () => {
                                 <h2 className="text-lg font-bold text-neon-cyan">Config & Launch</h2>
                             </div>
 
-                            {/* Mode Toggle */}
+                            {/* Mode Display - Attack Only */}
                             <div className="flex bg-bg-800/50 p-1 rounded-lg mb-6 border border-slate-700/50">
-                                {['attack', 'defense'].map((m) => (
-                                    <button
-                                        key={m}
-                                        onClick={() => !scanning && setMode(m)}
-                                        className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-md text-sm font-medium transition-all duration-300 relative ${mode === m ? 'text-white' : 'text-slate-400 hover:text-slate-200'}`}
-                                        disabled={scanning}
-                                    >
-                                        {mode === m && (
-                                            <motion.div
-                                                layoutId="activeMode"
-                                                className={`absolute inset-0 rounded-md shadow-md ${m === 'attack' ? 'bg-neon-red/20 border border-neon-red/30' : 'bg-neon-green/20 border border-neon-green/30'}`}
-                                                transition={springConfig}
-                                            />
-                                        )}
-                                        <span className="relative z-10 flex items-center gap-2">
-                                            {m === 'attack' ? <Zap size={14} /> : <Shield size={14} />}
-                                            {m.charAt(0).toUpperCase() + m.slice(1)} Mode
-                                        </span>
-                                    </button>
-                                ))}
+                                <div className="flex-1 flex items-center justify-center gap-2 py-2 rounded-md text-sm font-medium text-white bg-neon-red/20 border border-neon-red/30">
+                                    <Zap size={14} />
+                                    Attack Mode
+                                </div>
                             </div>
 
                             <div className="space-y-4">
@@ -406,7 +389,7 @@ const SecurityScanner = () => {
                                                 value={intensity}
                                                 onChange={(e) => setIntensity(e.target.value)}
                                                 className="w-full bg-slate-900/80 border border-slate-700/50 rounded-lg py-3 px-4 text-white focus:outline-none focus:border-neon-cyan/50 appearance-none font-mono text-sm cursor-pointer hover:bg-slate-800/80 transition-colors"
-                                                disabled={scanning || mode === 'defense'}
+                                                disabled={scanning}
                                             >
                                                 <option value="passive">Low (Passive)</option>
                                                 <option value="active">Medium (Active)</option>

@@ -26,16 +26,15 @@ RUN curl -fsSL https://download.docker.com/linux/debian/gpg | gpg --dearmor -o /
     && rm -rf /var/lib/apt/lists/*
 
 # Copy requirements first for better caching
-COPY backend/requirements.txt .
+COPY requirements.txt .
 
 # Install Python dependencies
 RUN pip install --no-cache-dir -r requirements.txt
 
 # Copy application code
-COPY backend/ .
+COPY . .
 
 # Copy architecture documentation (for infrastructure-aware AI responses)
-COPY backend/SECURITY_ARCHITECTURE.md /app/SECURITY_ARCHITECTURE.md
 
 # Create non-root user for security and add to root group for Docker access
 RUN useradd -m -u 1000 appuser && \

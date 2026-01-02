@@ -235,17 +235,41 @@ def check_security_headers(
 ) -> List[ScanResult]:
     """
     Check for missing or misconfigured security headers
+    EXECUTION-BASED INTENSITY: Different headers checked per intensity
     """
     findings = []
 
-    logger.info("Checking security headers")
+    logger.info(f"Checking security headers (intensity: {intensity})")
 
     try:
         response = session.get(target_url, timeout=10, verify=False)
         headers = response.headers
 
-        # Check each security header
-        for header_name, header_info in SECURITY_HEADERS.items():
+        # EXECUTION GATING: Select headers to check based on intensity
+        if intensity == 'passive':
+            # LOW: Only critical headers (1-2 checks)
+            headers_to_check = {
+                'Strict-Transport-Security': SECURITY_HEADERS['Strict-Transport-Security']
+            }
+            logger.info("Passive: Checking 1 critical header (HSTS)")
+            
+        elif intensity == 'active':
+            # MEDIUM: Standard security headers (3-4 checks)
+            headers_to_check = {
+                'Strict-Transport-Security': SECURITY_HEADERS['Strict-Transport-Security'],
+                'Content-Security-Policy': SECURITY_HEADERS['Content-Security-Policy'],
+                'X-Frame-Options': SECURITY_HEADERS['X-Frame-Options'],
+                'X-Content-Type-Options': SECURITY_HEADERS['X-Content-Type-Options']
+            }
+            logger.info("Active: Checking 4 standard security headers")
+            
+        else:  # aggressive
+            # HIGH: All security headers (7 checks)
+            headers_to_check = SECURITY_HEADERS
+            logger.info("Aggressive: Checking all 7 security headers")
+
+        # Check each selected security header
+        for header_name, header_info in headers_to_check.items():
             if header_name not in headers:
                 findings.append(
                     ScanResult(
@@ -266,74 +290,77 @@ def check_security_headers(
                         cvss_score=_get_cvss_for_severity(
                             header_info['severity']),
                         cwe_id='CWE-693',
-                        confidence='HIGH',  # Factual observation
+                        confidence='HIGH',
                         requires_manual_review=False))
 
-        # Check for information disclosure headers
-        disclosure_headers = [
-            'Server',
-            'X-Powered-By',
-            'X-AspNet-Version',
-            'X-AspNetMvc-Version']
-        for header in disclosure_headers:
-            if header in headers:
-                # Check if this is AWS ALB server header (cannot be changed)
-                is_aws_alb = (header == 'Server' and 'awselb' in headers[header].lower())
-                
-                remediation_text = (
-                    f'**AWS Limitation**: The Server header "awselb/2.0" is automatically '
-                    f'set by AWS Application Load Balancer and cannot be removed or modified. '
-                    f'This is not actionable.'
-                ) if is_aws_alb else (
-                    f'Remove or obfuscate the {header} header to reduce information leakage. '
-                    f'Configure your web server or application framework to suppress this header.'
-                )
-                
-                description_text = (
-                    f'The {header} header reveals server information: {headers[header]}. '
-                    f'Note: This is an AWS ALB default header that cannot be changed.'
-                ) if is_aws_alb else (
-                    f'The {header} header reveals server/framework information that could aid attackers.'
-                )
-                
-                findings.append(
-                    ScanResult(
-                        vuln_type='Information Disclosure',
-                        severity='INFO',
-                        title=f'Server Information Disclosure: {header}' + (' (AWS Default)' if is_aws_alb else ''),
-                        description=description_text,
-                        affected_url=target_url,
-                        proof_of_concept=f'{header}: {headers[header]}',
-                        remediation=remediation_text,
-                        cvss_score=0.0,
-                        cwe_id='CWE-200',
-                        confidence='HIGH',  # Factual observation
-                        requires_manual_review=False))
+        # Check for information disclosure headers (only in aggressive mode)
+        if intensity == 'aggressive':
+            disclosure_headers = [
+                'Server',
+                'X-Powered-By',
+                'X-AspNet-Version',
+                'X-AspNetMvc-Version']
+            for header in disclosure_headers:
+                if header in headers:
+                    # Check if this is AWS ALB server header (cannot be changed)
+                    is_aws_alb = (header == 'Server' and 'awselb' in headers[header].lower())
+                    
+                    remediation_text = (
+                        f'**AWS Limitation**: The Server header "awselb/2.0" is automatically '
+                        f'set by AWS Application Load Balancer and cannot be removed or modified. '
+                        f'This is not actionable.'
+                    ) if is_aws_alb else (
+                        f'Remove or obfuscate the {header} header to reduce information leakage. '
+                        f'Configure your web server or application framework to suppress this header.'
+                    )
+                    
+                    description_text = (
+                        f'The {header} header reveals server information: {headers[header]}. '
+                        f'Note: This is an AWS ALB default header that cannot be changed.'
+                    ) if is_aws_alb else (
+                        f'The {header} header reveals server/framework information that could aid attackers.'
+                    )
+                    
+                    findings.append(
+                        ScanResult(
+                            vuln_type='Information Disclosure',
+                            severity='INFO',
+                            title=f'Server Information Disclosure: {header}' + (' (AWS Default)' if is_aws_alb else ''),
+                            description=description_text,
+                            affected_url=target_url,
+                            proof_of_concept=f'{header}: {headers[header]}',
+                            remediation=remediation_text,
+                            cvss_score=0.0,
+                            cwe_id='CWE-200',
+                            confidence='HIGH',
+                            requires_manual_review=False))
 
-        # Check CORS configuration
-        if 'Access-Control-Allow-Origin' in headers:
-            cors_value = headers['Access-Control-Allow-Origin']
-            if cors_value == '*':
-                findings.append(
-                    ScanResult(
-                        vuln_type='CORS Misconfiguration',
-                        severity='MISCONFIGURATION',  # ChatGPT: Config issue
-                        title='Overly Permissive CORS Policy',
-                        description=('Access-Control-Allow-Origin is set to '
-                                     'wildcard (*), allowing any origin.'),
-                        affected_url=target_url,
-                        proof_of_concept=(
-                            f'Access-Control-Allow-Origin: {cors_value}'),
-                        remediation=('Restrict CORS to specific trusted '
-                                     'origins instead of using wildcard.'),
-                        cvss_score=5.3,
-                        cwe_id='CWE-942',
-                        confidence='HIGH',  # Factual observation
-                        requires_manual_review=False))
+        # Check CORS configuration (only in active/aggressive)
+        if intensity in ['active', 'aggressive']:
+            if 'Access-Control-Allow-Origin' in headers:
+                cors_value = headers['Access-Control-Allow-Origin']
+                if cors_value == '*':
+                    findings.append(
+                        ScanResult(
+                            vuln_type='CORS Misconfiguration',
+                            severity='MEDIUM',
+                            title='Overly Permissive CORS Policy',
+                            description=('Access-Control-Allow-Origin is set to '
+                                         'wildcard (*), allowing any origin.'),
+                            affected_url=target_url,
+                            proof_of_concept=(
+                                f'Access-Control-Allow-Origin: {cors_value}'),
+                            remediation=('Restrict CORS to specific trusted '
+                                         'origins instead of using wildcard.'),
+                            cvss_score=5.3,
+                            cwe_id='CWE-942',
+                            confidence='HIGH',
+                            requires_manual_review=False))
 
     except Exception as e:
         logger.error(f"Error checking security headers: {e}")
 
+    logger.info(f"Security headers check complete: {len(findings)} findings")
     return findings
 
 

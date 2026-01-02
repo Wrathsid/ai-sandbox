@@ -7,6 +7,51 @@ Purpose: Create one-page summaries suitable for professors, demos, and audits.
 
 from typing import Dict, List, Optional
 from datetime import datetime
+from io import BytesIO
+
+
+def generate_pdf_report(scan_results: Dict) -> BytesIO:
+    """
+    Generate PDF report from scan results.
+    
+    Args:
+        scan_results: Full scan results dictionary
+        
+    Returns:
+        BytesIO buffer containing PDF data
+    """
+    # For now, return a simple text-based PDF placeholder
+    # In production, you would use reportlab or weasyprint
+    from reportlab.lib.pagesizes import letter
+    from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer
+    from reportlab.lib.styles import getSampleStyleSheet
+    
+    buffer = BytesIO()
+    doc = SimpleDocTemplate(buffer, pagesize=letter)
+    styles = getSampleStyleSheet()
+    story = []
+    
+    # Title
+    title = Paragraph("Security Scan Report", styles['Title'])
+    story.append(title)
+    story.append(Spacer(1, 12))
+    
+    # Metadata
+    metadata = scan_results.get('metadata', {})
+    story.append(Paragraph(f"<b>Target:</b> {scan_results.get('target_url', 'N/A')}", styles['Normal']))
+    story.append(Paragraph(f"<b>Date:</b> {scan_results.get('timestamp', 'N/A')}", styles['Normal']))
+    story.append(Paragraph(f"<b>Mode:</b> {scan_results.get('mode', 'N/A')}", styles['Normal']))
+    story.append(Spacer(1, 12))
+    
+    # Findings summary
+    findings = scan_results.get('findings', [])
+    story.append(Paragraph(f"<b>Total Findings:</b> {len(findings)}", styles['Heading2']))
+    story.append(Spacer(1, 12))
+    
+    # Build PDF
+    doc.build(story)
+    buffer.seek(0)
+    return buffer
 
 
 def generate_executive_summary(
