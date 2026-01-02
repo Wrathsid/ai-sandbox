@@ -83,6 +83,16 @@ def discover_s3_buckets(target_url: str, session, **kwargs) -> list:
         if bucket_name in checked_buckets:
             continue
         checked_buckets.add(bucket_name)
+        
+        # Validate bucket name length (DNS label limit is 63 characters)
+        # S3 bucket names must be 3-63 characters
+        if len(bucket_name) > 63 or len(bucket_name) < 3:
+            continue
+        
+        # Validate bucket name contains only valid characters
+        # S3 bucket names can only contain lowercase letters, numbers, hyphens, and periods
+        if not all(c.islower() or c.isdigit() or c in ['-', '.'] for c in bucket_name):
+            continue
 
         # Try to access bucket
         s3_url = f"https://{bucket_name}.s3.amazonaws.com"
@@ -187,6 +197,10 @@ def discover_s3_buckets(target_url: str, session, **kwargs) -> list:
     for region in regions:
         bucket_name = f"{base_name}-{region}"
         if bucket_name in checked_buckets:
+            continue
+        
+        # Validate bucket name length for regional buckets
+        if len(bucket_name) > 63 or len(bucket_name) < 3:
             continue
 
         try:
