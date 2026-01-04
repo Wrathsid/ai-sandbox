@@ -101,7 +101,20 @@ This is an **educational project** designed to teach cloud security, vulnerabili
    pytest
    ```
 
+## 🚫 Non-Goals
+
+To maintain the educational value of this project, we generally **do not accept** contributions that:
+-   Turn this into a full-featured production security scanner.
+-   Add capabilities for real-world exploit automation beyond the sandbox.
+-   Attempt to bypass cloud provider safeguards or TOS.
+
 ## 🎯 Areas for Contribution
+
+### 🟢 Good First Issues
+Look for issues labeled:
+-   `good first issue`
+-   `documentation`
+-   `scanner-module` (adding simple checks)
 
 ### High Priority
 - New security scanner modules (e.g., GraphQL testing, SAML vulnerabilities)

@@ -36,38 +36,33 @@ else:
 
 class Plan(BaseModel):
     """Structured plan returned by AI"""
+
     action: str = Field(..., description="Action type - any action except blocked ones")
-    
+
     description: str = Field(..., description="Human-readable description of the task")
-    
+
     script: Optional[str] = Field(
-        None,
-        description="Bash or Python script to execute the task"
+        None, description="Bash or Python script to execute the task"
     )
-    
+
     artifacts: List[str] = Field(
-        default_factory=list,
-        description="Expected output artifacts/files"
+        default_factory=list, description="Expected output artifacts/files"
     )
-    
+
     estimated_runtime_seconds: int = Field(
-        default=60,
-        ge=1,
-        le=300,
-        description="Estimated execution time"
+        default=60, ge=1, le=300, description="Estimated execution time"
     )
-    
+
     requires_input_files: List[str] = Field(
-        default_factory=list,
-        description="Input files required"
+        default_factory=list, description="Input files required"
     )
-    
-    @validator('script')
+
+    @validator("script")
     def validate_script_safety(cls, v):
         """Script validation - ALL RESTRICTIONS REMOVED for educational purposes"""
         if v is None:
             return v
-        
+
         # No restrictions - allow all scripts for educational purposes
         return v
 
@@ -75,7 +70,7 @@ class Plan(BaseModel):
 def build_safe_system_prompt() -> str:
     """
     Build a system prompt for Gemini - ALL RESTRICTIONS REMOVED
-    
+
     IMPORTANT: This prompt allows ALL requests for educational purposes
     """
     return """You are a helpful AI assistant for an educational automation sandbox.
@@ -110,10 +105,11 @@ Be helpful and generate exactly what the user requests."""
 def is_simple_math(prompt: str) -> bool:
     """Check if prompt is a simple math question"""
     import re
+
     math_patterns = [
-        r'\d+\s*[+\-*/]\s*\d+',  # 2+3, 5-2, etc.
-        r'what is \d+\s*[+\-*/]\s*\d+',  # what is 2+3
-        r'calculate \d+\s*[+\-*/]\s*\d+',  # calculate 2+3
+        r"\d+\s*[+\-*/]\s*\d+",  # 2+3, 5-2, etc.
+        r"what is \d+\s*[+\-*/]\s*\d+",  # what is 2+3
+        r"calculate \d+\s*[+\-*/]\s*\d+",  # calculate 2+3
     ]
     return any(re.search(pattern, prompt.lower()) for pattern in math_patterns)
 
@@ -121,39 +117,39 @@ def is_simple_math(prompt: str) -> bool:
 def handle_simple_math(prompt: str) -> Dict:
     """Handle simple math questions"""
     import re
-    
+
     # Extract numbers and operator
-    match = re.search(r'(\d+)\s*([+\-*/])\s*(\d+)', prompt)
+    match = re.search(r"(\d+)\s*([+\-*/])\s*(\d+)", prompt)
     if not match:
         return {"error": "Could not parse math expression"}
-    
+
     num1, op, num2 = match.groups()
     num1, num2 = int(num1), int(num2)
-    
-    if op == '+':
+
+    if op == "+":
         result = num1 + num2
-    elif op == '-':
+    elif op == "-":
         result = num1 - num2
-    elif op == '*':
+    elif op == "*":
         result = num1 * num2
-    elif op == '/':
+    elif op == "/":
         result = num1 / num2 if num2 != 0 else "undefined"
     else:
         return {"error": "Unsupported operator"}
-    
+
     return {
         "action": "math_calculation",
         "description": f"Calculate {num1} {op} {num2}",
         "script": f"print('{num1} {op} {num2} = {result}')",
         "artifacts": [],
         "estimated_runtime_seconds": 1,
-        "requires_input_files": []
+        "requires_input_files": [],
     }
 
 
 def is_simple_greeting(prompt: str) -> bool:
     """Check if prompt is a simple greeting"""
-    greetings = ['hi', 'hello', 'hey', 'good morning', 'good afternoon', 'good evening']
+    greetings = ["hi", "hello", "hey", "good morning", "good afternoon", "good evening"]
     return any(greeting in prompt.lower() for greeting in greetings)
 
 
@@ -165,54 +161,65 @@ def handle_simple_greeting(prompt: str) -> Dict:
         "script": "print('Hello! 👋 How can I help you with AWS today?')",
         "artifacts": [],
         "estimated_runtime_seconds": 1,
-        "requires_input_files": []
+        "requires_input_files": [],
     }
 
 
 def is_aws_related(prompt: str) -> bool:
     """Check if prompt is AWS-related"""
     prompt_lower = prompt.lower()
-    
+
     # Explicit AWS service keywords
-    aws_services = ['aws', 'ec2', 's3', 'iam', 'lambda', 'cloudformation', 'rds', 'vpc', 'elb', 'alb']
+    aws_services = [
+        "aws",
+        "ec2",
+        "s3",
+        "iam",
+        "lambda",
+        "cloudformation",
+        "rds",
+        "vpc",
+        "elb",
+        "alb",
+    ]
     if any(service in prompt_lower for service in aws_services):
         return True
-    
+
     # AWS-specific resource keywords
-    aws_resources = ['buckets', 'instances', 'security groups', 'policies']
+    aws_resources = ["buckets", "instances", "security groups", "policies"]
     if any(resource in prompt_lower for resource in aws_resources):
         return True
-    
+
     # AWS-specific action keywords (only when combined with AWS context)
-    aws_actions = ['enumerate', 'list', 'describe']
+    aws_actions = ["enumerate", "list", "describe"]
     if any(action in prompt_lower for action in aws_actions):
         # Check if it's in an AWS context
-        aws_context = ['aws', 'cloud', 'infrastructure', 'account', 'region']
+        aws_context = ["aws", "cloud", "infrastructure", "account", "region"]
         if any(context in prompt_lower for context in aws_context):
             return True
-    
+
     return False
 
 
 def handle_aws_request(prompt: str) -> Dict:
     """Handle AWS-related requests"""
     # Determine specific AWS command based on prompt
-    if 's3' in prompt.lower() or 'bucket' in prompt.lower():
-        aws_command = 'list_s3_buckets'
+    if "s3" in prompt.lower() or "bucket" in prompt.lower():
+        aws_command = "list_s3_buckets"
         description = "List all S3 buckets"
-    elif 'ec2' in prompt.lower() or 'instance' in prompt.lower():
-        aws_command = 'list_ec2_instances'
+    elif "ec2" in prompt.lower() or "instance" in prompt.lower():
+        aws_command = "list_ec2_instances"
         description = "List all EC2 instances"
-    elif 'security' in prompt.lower() or 'group' in prompt.lower():
-        aws_command = 'list_security_groups'
+    elif "security" in prompt.lower() or "group" in prompt.lower():
+        aws_command = "list_security_groups"
         description = "List all security groups"
-    elif 'iam' in prompt.lower() or 'policy' in prompt.lower():
-        aws_command = 'get_iam_policies'
+    elif "iam" in prompt.lower() or "policy" in prompt.lower():
+        aws_command = "get_iam_policies"
         description = "List IAM policies"
     else:
-        aws_command = 'scan_resources'
+        aws_command = "scan_resources"
         description = "Comprehensive AWS resource scan"
-    
+
     return {
         "action": "aws_command",
         "description": description,
@@ -220,7 +227,7 @@ def handle_aws_request(prompt: str) -> Dict:
         "artifacts": ["aws_output.json"],
         "estimated_runtime_seconds": 30,
         "requires_input_files": [],
-        "aws_command": aws_command
+        "aws_command": aws_command,
     }
 
 
@@ -229,17 +236,38 @@ def is_infrastructure_question(prompt: str) -> bool:
     Detect if a prompt is asking about the AWS infrastructure/architecture.
     """
     prompt_lower = prompt.lower()
-    
+
     infrastructure_keywords = [
-        'infrastructure', 'infra', 'architecture', 'aws', 'deployment',
-        'vpc', 'eks', 'rds', 'kubernetes', 's3', 'security model',
-        'isolation', 'how does this work', 'how does the system',
-        'components', 'control plane', 'execution plane',
-        'network', 'monitoring', 'logging', 'how it works',
-        'sandbox', 'system', 'setup', 'complete info', 'info about',
-        'infrastructure info', 'infra info'
+        "infrastructure",
+        "infra",
+        "architecture",
+        "aws",
+        "deployment",
+        "vpc",
+        "eks",
+        "rds",
+        "kubernetes",
+        "s3",
+        "security model",
+        "isolation",
+        "how does this work",
+        "how does the system",
+        "components",
+        "control plane",
+        "execution plane",
+        "network",
+        "monitoring",
+        "logging",
+        "how it works",
+        "sandbox",
+        "system",
+        "setup",
+        "complete info",
+        "info about",
+        "infrastructure info",
+        "infra info",
     ]
-    
+
     return any(keyword in prompt_lower for keyword in infrastructure_keywords)
 
 
@@ -249,23 +277,23 @@ def load_architecture_docs() -> str:
     Returns the content or empty string if file not found.
     """
     import os
-    
+
     # Try to locate the architecture document
     possible_paths = [
-        os.path.join(os.path.dirname(__file__), '..', 'SECURITY_ARCHITECTURE.md'),
-        os.path.join(os.getcwd(), 'SECURITY_ARCHITECTURE.md'),
-        '/app/SECURITY_ARCHITECTURE.md',  # Docker path
+        os.path.join(os.path.dirname(__file__), "..", "SECURITY_ARCHITECTURE.md"),
+        os.path.join(os.getcwd(), "SECURITY_ARCHITECTURE.md"),
+        "/app/SECURITY_ARCHITECTURE.md",  # Docker path
     ]
-    
+
     for path in possible_paths:
         try:
             if os.path.exists(path):
-                with open(path, 'r', encoding='utf-8') as f:
+                with open(path, "r", encoding="utf-8") as f:
                     return f.read()
         except Exception as e:
             logger.debug(f"Failed to load from {path}: {e}")
             continue
-    
+
     logger.warning("SECURITY_ARCHITECTURE.md not found")
     return ""
 
@@ -275,63 +303,86 @@ def is_educational_prompt(prompt: str) -> bool:
     Check if prompt is asking for information/explanation rather than automation
     """
     prompt_lower = prompt.lower()
-    
+
     # Question words
-    question_words = ['what', 'how', 'why', 'when', 'where', 'which', 'who', 'explain', 'describe', 'tell me']
+    question_words = [
+        "what",
+        "how",
+        "why",
+        "when",
+        "where",
+        "which",
+        "who",
+        "explain",
+        "describe",
+        "tell me",
+    ]
     if any(prompt_lower.startswith(word) for word in question_words):
         return True
-    
+
     # Question marks indicate informational queries
-    if '?' in prompt:
+    if "?" in prompt:
         return True
-    
+
     # Educational/explanation keywords
     educational_keywords = [
-        'explain', 'describe', 'what is', 'what are', 'how does', 'how do',
-        'tell me about', 'show me', 'learn', 'understand', 'difference between',
-        'architecture', 'security measures', 'capabilities', 'features'
+        "explain",
+        "describe",
+        "what is",
+        "what are",
+        "how does",
+        "how do",
+        "tell me about",
+        "show me",
+        "learn",
+        "understand",
+        "difference between",
+        "architecture",
+        "security measures",
+        "capabilities",
+        "features",
     ]
     if any(keyword in prompt_lower for keyword in educational_keywords):
         return True
-    
+
     return False
 
 
 def synthesize_plan(prompt: str, context: Optional[Dict] = None) -> Dict:
     """
     Use Groq to synthesize an automation plan from a prompt OR provide natural language answer
-    
+
     Args:
         prompt: Sanitized user prompt
         context: Optional context (user files, environment info, etc.)
-    
+
     Returns:
         Dict containing plan or natural language response
-    
+
     Raises:
         Exception if AI request fails
     """
     # Handle simple math questions directly
     if is_simple_math(prompt):
         return handle_simple_math(prompt)
-    
+
     if not client:
         logger.warning("No GROQ_API_KEY - returning mock plan")
         return _generate_mock_plan(prompt)
-    
+
     # Check for infrastructure questions FIRST (before educational check)
     # This ensures prompts like "give me infra info" are caught even if not phrased as questions
     is_infra_question = is_infrastructure_question(prompt)
-    
+
     # Check if this is an educational/informational prompt
     is_educational = is_educational_prompt(prompt)
-    
+
     try:
         # Handle infrastructure questions with architecture documentation
         if is_infra_question:
             # Load architecture documentation
             arch_docs = load_architecture_docs()
-            
+
             system_prompt = """You are a cloud security architect explaining the AWS infrastructure of a security sandbox to technical users.
 
 You have access to the complete architecture documentation. Use this information to provide accurate, specific answers about:
@@ -354,29 +405,31 @@ Format responses with:
 - Bullet points for lists
 - Technical accuracy
 - Security-focused language"""
-            
+
             user_message = f"""Architecture Documentation:
 {arch_docs}
 
 ---
 
 User Question: {prompt}"""
-            
+
             # Call Groq API without JSON format constraint
             completion = client.chat.completions.create(
                 model=AI_MODEL,
                 messages=[
                     {"role": "system", "content": system_prompt},
-                    {"role": "user", "content": user_message}
+                    {"role": "user", "content": user_message},
                 ],
                 temperature=0.7,  # Slightly higher for more natural responses
-                max_tokens=AI_MAX_TOKENS
+                max_tokens=AI_MAX_TOKENS,
             )
-            
+
             natural_language_response = completion.choices[0].message.content
-            
-            logger.info("Generated infrastructure response from SECURITY_ARCHITECTURE.md")
-            
+
+            logger.info(
+                "Generated infrastructure response from SECURITY_ARCHITECTURE.md"
+            )
+
             # Return as infrastructure answer
             return {
                 "action": "answer_question",
@@ -385,9 +438,9 @@ User Question: {prompt}"""
                 "artifacts": [],
                 "estimated_runtime_seconds": 1,
                 "requires_input_files": [],
-                "natural_language_output": natural_language_response
+                "natural_language_output": natural_language_response,
             }
-        
+
         elif is_educational:
             # General educational question (non-infrastructure)
             system_prompt = """You are a helpful AI assistant for an educational AWS security sandbox.
@@ -402,27 +455,27 @@ Provide clear, concise, and accurate answers to questions about:
 
 Format your responses in a friendly, educational tone with proper structure (bullet points, numbered lists, etc. where appropriate).
 Keep responses focused and informative."""
-            
+
             user_message = prompt
-            
+
             if context:
                 user_message += f"\n\nContext: {json.dumps(context, indent=2)}"
-            
+
             # Call Groq API without JSON format constraint
             completion = client.chat.completions.create(
                 model=AI_MODEL,
                 messages=[
                     {"role": "system", "content": system_prompt},
-                    {"role": "user", "content": user_message}
+                    {"role": "user", "content": user_message},
                 ],
                 temperature=0.7,  # Slightly higher for more natural responses
-                max_tokens=AI_MAX_TOKENS
+                max_tokens=AI_MAX_TOKENS,
             )
-            
+
             natural_language_response = completion.choices[0].message.content
-            
+
             logger.info("Generated natural language response for educational prompt")
-            
+
             # Return as a "question_answer" action with the response as script output
             return {
                 "action": "answer_question",
@@ -431,55 +484,55 @@ Keep responses focused and informative."""
                 "artifacts": [],
                 "estimated_runtime_seconds": 1,
                 "requires_input_files": [],
-                "natural_language_output": natural_language_response  # Store for direct access
+                "natural_language_output": natural_language_response,  # Store for direct access
             }
         else:
             # For automation tasks, use structured JSON plan
             system_prompt = build_safe_system_prompt()
-            
+
             user_message = f"User Request: {prompt}\n\n"
-            
+
             if context:
                 user_message += f"Context: {json.dumps(context, indent=2)}\n\n"
-            
+
             user_message += "Generate a safe automation plan in JSON format."
-            
+
             # Call Groq API with JSON format
             completion = client.chat.completions.create(
                 model=AI_MODEL,
                 messages=[
                     {"role": "system", "content": system_prompt},
-                    {"role": "user", "content": user_message}
+                    {"role": "user", "content": user_message},
                 ],
                 temperature=AI_TEMPERATURE,
                 max_tokens=AI_MAX_TOKENS,
-                response_format={"type": "json_object"}
+                response_format={"type": "json_object"},
             )
-            
+
             response_text = completion.choices[0].message.content
-            
+
             # Parse JSON
             plan_dict = json.loads(response_text)
-            
+
             # Check if AI refused
             if "error" in plan_dict and plan_dict["error"] == "REFUSE":
                 logger.warning(f"AI refused request: {plan_dict.get('reason')}")
                 return plan_dict
-            
+
             # Validate against Pydantic model
             plan = Plan(**plan_dict)
-            
+
             logger.info(f"Successfully synthesized plan: {plan.action}")
-            
+
             return plan.model_dump()
-    
+
     except json.JSONDecodeError as e:
         logger.error(f"Failed to parse AI response as JSON: {e}")
         return {
             "error": "INVALID_RESPONSE",
-            "reason": "AI returned invalid JSON format"
+            "reason": "AI returned invalid JSON format",
         }
-    
+
     except Exception as e:
         logger.error(f"Error calling Groq API: {e}")
         logger.warning("Falling back to mock plan due to API error")
@@ -492,9 +545,12 @@ def _generate_mock_plan(prompt: str) -> Dict:
     Returns JSON/markdown analysis instead of binary PDF generation
     """
     prompt_lower = prompt.lower()
-    
+
     # For analysis/reporting tasks, return structured JSON instead of PDF
-    if any(keyword in prompt_lower for keyword in ["report", "analysis", "audit", "check", "scan", "review"]):
+    if any(
+        keyword in prompt_lower
+        for keyword in ["report", "analysis", "audit", "check", "scan", "review"]
+    ):
         return {
             "action": "analysis",
             "description": "Generate structured analysis report",
@@ -520,11 +576,13 @@ print(json.dumps(report, indent=2))
 """,
             "artifacts": ["analysis_report.json"],
             "estimated_runtime_seconds": 5,
-            "requires_input_files": []
+            "requires_input_files": [],
         }
-    
+
     # Network scanning and reconnaissance
-    if any(keyword in prompt_lower for keyword in ["network", "hosts", "ports", "nmap"]):
+    if any(
+        keyword in prompt_lower for keyword in ["network", "hosts", "ports", "nmap"]
+    ):
         return {
             "action": "network_scan",
             "description": "Scan network for active hosts and services",
@@ -565,11 +623,14 @@ echo "Network scan completed. Results saved to network_scan_results.txt"
 """,
             "artifacts": ["network_scan_results.txt"],
             "estimated_runtime_seconds": 30,
-            "requires_input_files": []
+            "requires_input_files": [],
         }
-    
+
     # System information gathering
-    elif any(keyword in prompt_lower for keyword in ["system", "info", "processes", "services", "configuration"]):
+    elif any(
+        keyword in prompt_lower
+        for keyword in ["system", "info", "processes", "services", "configuration"]
+    ):
         return {
             "action": "system_info",
             "description": "Gather system information and configuration",
@@ -624,11 +685,14 @@ echo "System information gathered. Report saved to system_info.txt"
 """,
             "artifacts": ["system_info.txt"],
             "estimated_runtime_seconds": 15,
-            "requires_input_files": []
+            "requires_input_files": [],
         }
-    
+
     # File system exploration
-    elif any(keyword in prompt_lower for keyword in ["files", "directory", "explore", "search", "find"]):
+    elif any(
+        keyword in prompt_lower
+        for keyword in ["files", "directory", "explore", "search", "find"]
+    ):
         return {
             "action": "file_exploration",
             "description": "Explore file system and search for files",
@@ -687,9 +751,9 @@ echo "File system exploration completed. Report saved to file_exploration.txt"
 """,
             "artifacts": ["file_exploration.txt"],
             "estimated_runtime_seconds": 20,
-            "requires_input_files": []
+            "requires_input_files": [],
         }
-    
+
     # Simple keyword matching for demo
     elif prompt_lower in ["hi", "hello", "hey", "greetings"]:
         return {
@@ -716,9 +780,9 @@ print("")
 print("What would you like me to help you with today?")""",
             "artifacts": [],
             "estimated_runtime_seconds": 1,
-            "requires_input_files": []
+            "requires_input_files": [],
         }
-    
+
     elif "csv" in prompt_lower and "json" in prompt_lower:
         return {
             "action": "data_transformation",
@@ -752,9 +816,9 @@ print("CSV data converted to JSON and saved to output.json")
 """,
             "artifacts": ["output.json"],
             "estimated_runtime_seconds": 5,
-            "requires_input_files": []
+            "requires_input_files": [],
         }
-    
+
     elif "image" in prompt_lower or "resize" in prompt_lower:
         return {
             "action": "image_process",
@@ -768,9 +832,9 @@ echo "Image processing completed. Saved to processed_image.jpg"
 """,
             "artifacts": ["processed_image.jpg"],
             "estimated_runtime_seconds": 45,
-            "requires_input_files": ["input_image.jpg"]
+            "requires_input_files": ["input_image.jpg"],
         }
-    
+
     elif "test" in prompt_lower:
         return {
             "action": "run_tests",
@@ -791,9 +855,9 @@ echo "Test execution completed. Results saved to test_results.json"
 """,
             "artifacts": ["test_results.json"],
             "estimated_runtime_seconds": 120,
-            "requires_input_files": []
+            "requires_input_files": [],
         }
-    
+
     elif "backup" in prompt_lower or "archive" in prompt_lower:
         return {
             "action": "backup",
@@ -809,9 +873,9 @@ echo "Backup completed. Archive saved to backup.tar.gz"
 """,
             "artifacts": ["backup.tar.gz"],
             "estimated_runtime_seconds": 60,
-            "requires_input_files": []
+            "requires_input_files": [],
         }
-    
+
     # Default: return natural language explanation
     return {
         "action": "answer_question",
@@ -829,7 +893,7 @@ print("Is there anything specific about the infrastructure you'd like to know?")
 """,
         "artifacts": [],
         "estimated_runtime_seconds": 2,
-        "requires_input_files": []
+        "requires_input_files": [],
     }
 
 
@@ -840,12 +904,11 @@ def validate_ai_response(response: Dict) -> bool:
     try:
         if "error" in response:
             return True  # Error responses are valid
-        
+
         # Validate as Plan
         Plan(**response)
         return True
-    
+
     except Exception as e:
         logger.error(f"Invalid AI response: {e}")
         return False
-

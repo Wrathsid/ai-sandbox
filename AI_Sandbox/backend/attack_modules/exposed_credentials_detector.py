@@ -12,18 +12,14 @@ logger = logging.getLogger(__name__)
 
 
 def detect_exposed_credentials(
-    target_url: str,
-    session,
-    forms: List,
-    crawled_urls: List[str],
-    intensity: str
+    target_url: str, session, forms: List, crawled_urls: List[str], intensity: str
 ) -> List[ScanResult]:
     """
     Passive detection of publicly exposed credentials on target website
-    
+
     SCOPE: Only scans target website's PUBLIC endpoints for credential exposure
     NO active exfiltration - pure passive observation
-    
+
     Checks for:
     - Exposed .env files, config files
     - AWS keys, API keys in responses
@@ -54,7 +50,7 @@ def detect_exposed_credentials(
             # Group by type
             cred_types = {}
             for cred in discovered_credentials:
-                cred_type = cred['type']
+                cred_type = cred["type"]
                 if cred_type not in cred_types:
                     cred_types[cred_type] = []
                 cred_types[cred_type].append(cred)
@@ -62,33 +58,34 @@ def detect_exposed_credentials(
             for cred_type, creds in cred_types.items():
                 findings.append(
                     ScanResult(
-                        vuln_type='Data Exposure',
-                        severity='CRITICAL',
-                        title=f'Exposed {cred_type} Detected',
+                        vuln_type="Data Exposure",
+                        severity="CRITICAL",
+                        title=f"Exposed {cred_type} Detected",
                         description=(
-                            f'Found {len(creds)} publicly exposed {cred_type}. '
-                            f'This represents a critical security risk.'
+                            f"Found {len(creds)} publicly exposed {cred_type}. "
+                            f"This represents a critical security risk."
                         ),
                         affected_url=target_url,
                         proof_of_concept=_generate_credential_proof(creds),
-                        remediation=f'''IMMEDIATE ACTIONS REQUIRED:
+                        remediation=f"""IMMEDIATE ACTIONS REQUIRED:
 1. Rotate ALL exposed {cred_type} immediately
 2. Revoke any active sessions using these credentials
 3. Audit access logs for unauthorized usage
 4. Implement secret management (AWS Secrets Manager, HashiCorp Vault)
 5. Never commit credentials to code or config files
 6. Use environment variables with proper access controls
-7. Implement automated secret scanning in CI/CD pipeline''',
+7. Implement automated secret scanning in CI/CD pipeline""",
                         cvss_score=10.0,
-                        cwe_id='CWE-798',
-                        confidence='HIGH',
-                        requires_manual_review=False))
+                        cwe_id="CWE-798",
+                        confidence="HIGH",
+                        requires_manual_review=False,
+                    )
+                )
 
     except Exception as e:
         logger.error(f"Exposed credential detection failed: {e}")
 
     return findings
-
 
 
 # REMOVED: _check_environment_variables()
@@ -104,11 +101,11 @@ def _check_target_responses(target_url: str, session) -> List[Dict]:
     try:
         # Common endpoints that might leak credentials
         test_endpoints = [
-            '/.env',
-            '/config',
-            '/.git/config',
-            '/admin',
-            '/api/keys',
+            "/.env",
+            "/config",
+            "/.git/config",
+            "/admin",
+            "/api/keys",
         ]
 
         for endpoint in test_endpoints:
@@ -121,39 +118,43 @@ def _check_target_responses(target_url: str, session) -> List[Dict]:
                     text = response.text[:10000]  # First 10KB
 
                     # AWS credentials pattern
-                    if re.search(r'AKIA[0-9A-Z]{16}', text):
-                        credentials.append({
-                            'type': 'AWS Credentials',
-                            'source': f'Exposed at {test_url}',
-                            'exposed': True,
-                            'pattern': 'AWS Access Key detected'
-                        })
+                    if re.search(r"AKIA[0-9A-Z]{16}", text):
+                        credentials.append(
+                            {
+                                "type": "AWS Credentials",
+                                "source": f"Exposed at {test_url}",
+                                "exposed": True,
+                                "pattern": "AWS Access Key detected",
+                            }
+                        )
 
                     # API key patterns
                     if re.search(
                         r'api[_-]?key["\']?\s*[:=]\s*["\']?[A-Za-z0-9]{20,}',
                         text,
-                        re.IGNORECASE
+                        re.IGNORECASE,
                     ):
-                        credentials.append({
-                            'type': 'API Key',
-                            'source': f'Exposed at {test_url}',
-                            'exposed': True,
-                            'pattern': 'API key pattern detected'
-                        })
+                        credentials.append(
+                            {
+                                "type": "API Key",
+                                "source": f"Exposed at {test_url}",
+                                "exposed": True,
+                                "pattern": "API key pattern detected",
+                            }
+                        )
 
                     # Database connection strings
                     if re.search(
-                        r'(mongodb|mysql|postgres|redis)://[^"\s]+',
-                        text,
-                        re.IGNORECASE
+                        r'(mongodb|mysql|postgres|redis)://[^"\s]+', text, re.IGNORECASE
                     ):
-                        credentials.append({
-                            'type': 'Database Connection String',
-                            'source': f'Exposed at {test_url}',
-                            'exposed': True,
-                            'pattern': 'Database URL detected'
-                        })
+                        credentials.append(
+                            {
+                                "type": "Database Connection String",
+                                "source": f"Exposed at {test_url}",
+                                "exposed": True,
+                                "pattern": "Database URL detected",
+                            }
+                        )
 
             except BaseException:
                 continue
@@ -170,13 +171,15 @@ def _check_url_patterns(urls: List[str]) -> List[Dict]:
 
     for url in urls:
         # Check for credentials in URL parameters (bad practice)
-        if re.search(r'[?&](key|token|password|secret)=', url, re.IGNORECASE):
-            credentials.append({
-                'type': 'URL Parameter Credentials',
-                'source': f'Credential in URL: {url[:100]}...',
-                'exposed': True,
-                'pattern': 'Credentials passed in URL'
-            })
+        if re.search(r"[?&](key|token|password|secret)=", url, re.IGNORECASE):
+            credentials.append(
+                {
+                    "type": "URL Parameter Credentials",
+                    "source": f"Credential in URL: {url[:100]}...",
+                    "exposed": True,
+                    "pattern": "Credentials passed in URL",
+                }
+            )
 
     return credentials
 
@@ -186,12 +189,12 @@ def _generate_credential_proof(credentials: List[Dict]) -> str:
     proof_parts = [
         f"Total exposed credentials: {len(credentials)}",
         "",
-        "Credential Sources:"
+        "Credential Sources:",
     ]
 
     for i, cred in enumerate(credentials[:5], 1):  # Show first 5
-        source = cred.get('source', 'Unknown')
-        pattern = cred.get('pattern', '')
+        source = cred.get("source", "Unknown")
+        pattern = cred.get("pattern", "")
         proof_parts.append(f"{i}. {source}")
         if pattern:
             proof_parts.append(f"   Pattern: {pattern}")
@@ -199,16 +202,18 @@ def _generate_credential_proof(credentials: List[Dict]) -> str:
     if len(credentials) > 5:
         proof_parts.append(f"... and {len(credentials) - 5} more")
 
-    proof_parts.extend([
-        "",
-        "⚠️ WARNING: These credentials are LIVE and represent a critical "
-        "security breach!",
-        "",
-        "Attacker Impact:",
-        "- Full access to cloud resources",
-        "- Ability to exfiltrate data",
-        "- Potential for resource manipulation/deletion",
-        "- Lateral movement to other systems"
-    ])
+    proof_parts.extend(
+        [
+            "",
+            "⚠️ WARNING: These credentials are LIVE and represent a critical "
+            "security breach!",
+            "",
+            "Attacker Impact:",
+            "- Full access to cloud resources",
+            "- Ability to exfiltrate data",
+            "- Potential for resource manipulation/deletion",
+            "- Lateral movement to other systems",
+        ]
+    )
 
     return "\n".join(proof_parts)

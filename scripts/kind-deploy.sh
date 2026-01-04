@@ -95,7 +95,7 @@ elif [ "$COMMAND" == "deploy" ]; then
     
     # Build backend image
     echo "Building backend Docker image..."
-    cd backend
+    cd AI_Sandbox/backend
     docker build -t ai-sandbox-backend:latest .
     cd ..
     echo "✅ Backend image built"
@@ -103,7 +103,7 @@ elif [ "$COMMAND" == "deploy" ]; then
     
     # Build frontend image
     echo "Building frontend Docker image..."
-    cd frontend
+    cd AI_Sandbox/frontend
     docker build -t ai-sandbox-frontend:latest .
     cd ..
     echo "✅ Frontend image built"

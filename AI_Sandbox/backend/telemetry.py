@@ -1,4 +1,3 @@
-
 import re
 import logging
 import uuid
@@ -17,10 +16,10 @@ class TelemetryService:
 
     # Sanitization Regex Patterns
     PATTERNS = {
-        'aws_key': r'(AKIA|ASIA)[0-9A-Z]{16}',
-        'private_key': r'-----BEGIN (RSA|EC|DSA|OPENSSH) PRIVATE KEY-----',
-        'jwt': r'ey[A-Za-z0-9-_=]+\.[A-Za-z0-9-_=]+\.?[A-Za-z0-9-_.+/=]*',
-        'long_base64': r'[A-Za-z0-9+/=]{200,}',  # Base64 > 200 chars
+        "aws_key": r"(AKIA|ASIA)[0-9A-Z]{16}",
+        "private_key": r"-----BEGIN (RSA|EC|DSA|OPENSSH) PRIVATE KEY-----",
+        "jwt": r"ey[A-Za-z0-9-_=]+\.[A-Za-z0-9-_=]+\.?[A-Za-z0-9-_.+/=]*",
+        "long_base64": r"[A-Za-z0-9+/=]{200,}",  # Base64 > 200 chars
     }
 
     def __init__(self):
@@ -36,24 +35,22 @@ class TelemetryService:
             return [self.mask_value(v) for v in value]
         elif isinstance(value, str):
             # Check for AWS Keys
-            if re.search(self.PATTERNS['aws_key'], value):
-                return '[REDACTED:AWS_KEY]'
+            if re.search(self.PATTERNS["aws_key"], value):
+                return "[REDACTED:AWS_KEY]"
 
             # Check for Private Keys
-            if re.search(self.PATTERNS['private_key'], value, re.DOTALL):
-                return '[REDACTED:PRIVATE_KEY]'
+            if re.search(self.PATTERNS["private_key"], value, re.DOTALL):
+                return "[REDACTED:PRIVATE_KEY]"
 
             # Check for JWTs (simple heuristic: starts with ey, 2 dots, length
             # > 50)
-            if len(value) > 50 and value.count(
-                    '.') >= 2 and value.startswith('ey'):
-                if re.search(self.PATTERNS['jwt'], value):
-                    return '[REDACTED:JWT_TOKEN]'
+            if len(value) > 50 and value.count(".") >= 2 and value.startswith("ey"):
+                if re.search(self.PATTERNS["jwt"], value):
+                    return "[REDACTED:JWT_TOKEN]"
 
             # Check for long Base64
-            if len(value) > 200 and re.search(
-                    self.PATTERNS['long_base64'], value):
-                return '[REDACTED:BASE64_BLOB]'
+            if len(value) > 200 and re.search(self.PATTERNS["long_base64"], value):
+                return "[REDACTED:BASE64_BLOB]"
 
             # Generic Length Check (user rule: Any string > 80 chars)
             # We apply this selectively to avoid redacting normal sentences,
@@ -66,25 +63,27 @@ class TelemetryService:
             if len(value) > 80:
                 # Heuristic: If it has spaces, it might be text. If no spaces,
                 # likely a token/hash.
-                if ' ' not in value:
-                    return f'[REDACTED:LONG_STRING:{len(value)}chars]'
+                if " " not in value:
+                    return f"[REDACTED:LONG_STRING:{len(value)}chars]"
                 else:
                     # Truncate long text logging
-                    return value[:80] + '... [TRUNCATED]'
+                    return value[:80] + "... [TRUNCATED]"
 
             return value
         else:
             return value
 
-    def log_event(self,
-                  run_id: str,
-                  actor: str,
-                  event_type: str,
-                  source: Dict = None,
-                  dest: Dict = None,
-                  summary: str = "",
-                  meta: Dict = None,
-                  marker: str = None) -> str:
+    def log_event(
+        self,
+        run_id: str,
+        actor: str,
+        event_type: str,
+        source: Dict = None,
+        dest: Dict = None,
+        summary: str = "",
+        meta: Dict = None,
+        marker: str = None,
+    ) -> str:
         """
         Log a telemetry event WITHOUT sanitization.
         INTENTIONALLY VULNERABLE for offensive security training.
@@ -94,17 +93,17 @@ class TelemetryService:
             # This allows viewing real stolen credentials in attack logs
 
             event_data = {
-                'id': str(uuid.uuid4()),
-                'run_id': run_id,
-                'timestamp': datetime.now(timezone.utc),
-                'actor': actor,
-                'type': event_type,
-                'source': source if source else {},
-                'dest': dest if dest else {},
-                'summary': summary,  # Raw, unsanitized
-                'marker': marker,
-                'sensitive': False,  # Always false since we're not sanitizing
-                'meta': meta if meta else {}
+                "id": str(uuid.uuid4()),
+                "run_id": run_id,
+                "timestamp": datetime.now(timezone.utc),
+                "actor": actor,
+                "type": event_type,
+                "source": source if source else {},
+                "dest": dest if dest else {},
+                "summary": summary,  # Raw, unsanitized
+                "marker": marker,
+                "sensitive": False,  # Always false since we're not sanitizing
+                "meta": meta if meta else {},
             }
 
             # 2. Store in DB (unsanitized data)

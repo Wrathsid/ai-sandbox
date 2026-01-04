@@ -11,11 +11,7 @@ logger = logging.getLogger(__name__)
 
 
 def analyze_logging(
-    target_url: str,
-    session,
-    forms: List,
-    crawled_urls: List[str],
-    intensity: str
+    target_url: str, session, forms: List, crawled_urls: List[str], intensity: str
 ) -> List[ScanResult]:
     """
     Analyze security logging and monitoring capabilities
@@ -46,57 +42,57 @@ def analyze_logging(
 
                     # Check for sensitive information disclosure in errors
                     error_indicators = [
-                        'stack trace',
-                        'traceback',
-                        'exception',
-                        'sql error',
-                        'database error',
-                        'line ',
-                        'file ',
-                        'Warning:',
-                        'Notice:',
-                        'Fatal error:',
+                        "stack trace",
+                        "traceback",
+                        "exception",
+                        "sql error",
+                        "database error",
+                        "line ",
+                        "file ",
+                        "Warning:",
+                        "Notice:",
+                        "Fatal error:",
                     ]
 
-                    if any(indicator.lower() in response.text.lower()
-                           for indicator in error_indicators):
+                    if any(
+                        indicator.lower() in response.text.lower()
+                        for indicator in error_indicators
+                    ):
                         # Also check if actual paths or code are exposed
                         if any(
-                            path in response.text.lower() for path in [
-                                '/var/',
-                                '/usr/',
-                                '/home/',
-                                'c:\\',
-                                'c:/']):
+                            path in response.text.lower()
+                            for path in ["/var/", "/usr/", "/home/", "c:\\", "c:/"]
+                        ):
                             findings.append(
                                 ScanResult(
-                                    vuln_type='Security Logging',
-                                    severity='MEDIUM',
-                                    title=('Excessive Error Information '
-                                           'Disclosure'),
+                                    vuln_type="Security Logging",
+                                    severity="MEDIUM",
+                                    title=("Excessive Error Information " "Disclosure"),
                                     description=(
-                                        'The application exposes detailed '
-                                        'error information including file '
-                                        'paths and stack traces. This '
-                                        'indicates poor error handling and '
-                                        'potential logging issues.'
+                                        "The application exposes detailed "
+                                        "error information including file "
+                                        "paths and stack traces. This "
+                                        "indicates poor error handling and "
+                                        "potential logging issues."
                                     ),
                                     affected_url=test_url,
                                     proof_of_concept=(
-                                        'Error page exposes system paths and '
-                                        'internal application structure'
+                                        "Error page exposes system paths and "
+                                        "internal application structure"
                                     ),
                                     remediation=(
-                                        '1. Implement custom error pages '
-                                        'that do not expose details\n'
-                                        '2. Log detailed errors '
-                                        'server-side only\n'
-                                        '3. Disable debug mode\n'
-                                        '4. Configure proper error handling\n'
-                                        '5. Set up centralized logging'
+                                        "1. Implement custom error pages "
+                                        "that do not expose details\n"
+                                        "2. Log detailed errors "
+                                        "server-side only\n"
+                                        "3. Disable debug mode\n"
+                                        "4. Configure proper error handling\n"
+                                        "5. Set up centralized logging"
                                     ),
                                     cvss_score=5.3,
-                                    cwe_id='CWE-209'))
+                                    cwe_id="CWE-209",
+                                )
+                            )
                             break
                 except BaseException:
                     continue
@@ -104,15 +100,15 @@ def analyze_logging(
             pass
 
         # Test 2: Log Injection Vulnerability
-        if intensity in ['active', 'aggressive']:
+        if intensity in ["active", "aggressive"]:
             log_injection_payloads = [
-                'test\n[CRITICAL] Fake alert',
-                'user\r\nADMIN logged in',
-                'test%0a[ERROR] Injected Log Entry',
+                "test\n[CRITICAL] Fake alert",
+                "user\r\nADMIN logged in",
+                "test%0a[ERROR] Injected Log Entry",
             ]
 
             # Test URL parameters for log injection
-            limit = 1 if intensity == 'active' else 2
+            limit = 1 if intensity == "active" else 2
             for payload in log_injection_payloads[:limit]:
                 try:
                     test_url = f"{target_url}?user={payload}"
@@ -120,54 +116,53 @@ def analyze_logging(
 
                     # If the payload is reflected back (especially in logs),
                     # it's vulnerable
-                    if payload.replace(
-                            '%0a', '\n').replace(
-                            '\n', '') in response.text:
+                    if payload.replace("%0a", "\n").replace("\n", "") in response.text:
                         findings.append(
                             ScanResult(
-                                vuln_type='Security Logging',
-                                severity='MEDIUM',
-                                title='Log Injection Vulnerability',
+                                vuln_type="Security Logging",
+                                severity="MEDIUM",
+                                title="Log Injection Vulnerability",
                                 description=(
-                                    'The application may be vulnerable to log '
-                                    'injection, allowing attackers to forge '
-                                    'log entries or hide malicious activities.'
+                                    "The application may be vulnerable to log "
+                                    "injection, allowing attackers to forge "
+                                    "log entries or hide malicious activities."
                                 ),
                                 affected_url=test_url,
                                 proof_of_concept=(
-                                    f'Payload: {payload}\nPayload reflected '
-                                    f'in response, likely logged without '
-                                    f'sanitization'
+                                    f"Payload: {payload}\nPayload reflected "
+                                    f"in response, likely logged without "
+                                    f"sanitization"
                                 ),
                                 remediation=(
-                                    '1. Sanitize all user input before '
-                                    'logging\n'
-                                    '2. Encode newlines and special '
-                                    'characters\n'
-                                    '3. Use structured logging (JSON)\n'
-                                    '4. Log validation and integrity '
-                                    'checks\n'
-                                    '5. Monitor logs for injection'
+                                    "1. Sanitize all user input before "
+                                    "logging\n"
+                                    "2. Encode newlines and special "
+                                    "characters\n"
+                                    "3. Use structured logging (JSON)\n"
+                                    "4. Log validation and integrity "
+                                    "checks\n"
+                                    "5. Monitor logs for injection"
                                 ),
                                 cvss_score=5.0,
-                                cwe_id='CWE-117'))
+                                cwe_id="CWE-117",
+                            )
+                        )
                         break
                 except BaseException:
                     continue
 
         # Test 3: Check for common monitoring/logging endpoints
         monitoring_endpoints = [
-            '/healthcheck',
-            '/health',
-            '/status',
-            '/metrics',
-            '/actuator',
-            '/actuator/health',
+            "/healthcheck",
+            "/health",
+            "/status",
+            "/metrics",
+            "/actuator",
+            "/actuator/health",
         ]
 
         accessible_endpoints = []
-        for endpoint in monitoring_endpoints[:3 if intensity ==
-                                             'passive' else 6]:
+        for endpoint in monitoring_endpoints[: 3 if intensity == "passive" else 6]:
             try:
                 test_url = f"{target_url}{endpoint}"
                 response = session.get(test_url, timeout=5, verify=False)
@@ -181,31 +176,32 @@ def analyze_logging(
         if len(accessible_endpoints) > 0:
             findings.append(
                 ScanResult(
-                    vuln_type='Security Logging',
-                    severity='LOW',
-                    title='Publicly Accessible Monitoring Endpoints',
+                    vuln_type="Security Logging",
+                    severity="LOW",
+                    title="Publicly Accessible Monitoring Endpoints",
                     description=(
-                        f'Application monitoring/health endpoints are '
-                        f'publicly accessible: '
+                        f"Application monitoring/health endpoints are "
+                        f"publicly accessible: "
                         f'{", ".join(accessible_endpoints)}. While not '
-                        f'directly '
-                        f'exploitable, this provides reconnaissance '
-                        f'information to attackers.'
+                        f"directly "
+                        f"exploitable, this provides reconnaissance "
+                        f"information to attackers."
                     ),
                     affected_url=f"{target_url}{accessible_endpoints[0]}",
                     proof_of_concept=(
-                        f'Accessible endpoints: '
-                        f'{", ".join(accessible_endpoints)}'
+                        f"Accessible endpoints: " f'{", ".join(accessible_endpoints)}'
                     ),
                     remediation=(
-                        '1. Restrict access to monitoring endpoints\n'
-                        '2. Use IP whitelisting\n'
-                        '3. Implement rate limiting\n'
-                        '4. Minimize exposed info\n'
-                        '5. Use separate internal monitoring'
+                        "1. Restrict access to monitoring endpoints\n"
+                        "2. Use IP whitelisting\n"
+                        "3. Implement rate limiting\n"
+                        "4. Minimize exposed info\n"
+                        "5. Use separate internal monitoring"
                     ),
                     cvss_score=3.0,
-                    cwe_id='CWE-532'))
+                    cwe_id="CWE-532",
+                )
+            )
 
     except Exception as e:
         logger.error(f"Logging analysis failed: {e}")

@@ -139,7 +139,7 @@ echo ""
 # Make scripts executable
 echo "🔐 Making scripts executable..."
 chmod +x scripts/*.sh 2>/dev/null || true
-chmod +x backend/executor_template/*.sh 2>/dev/null || true
+chmod +x AI_Sandbox/backend/executor_template/*.sh 2>/dev/null || true
 echo -e "${GREEN}✅ Scripts are now executable${NC}"
 echo ""
 
@@ -234,12 +234,12 @@ echo "📚 Useful commands:"
 echo "   View logs:     docker-compose logs -f"
 echo "   Stop:          docker-compose down"
 echo "   Restart:       docker-compose restart"
-echo "   Run tests:     cd backend && pytest tests/ -v"
+echo "   Run tests:     cd AI_Sandbox/backend && pytest tests/ -v"
 echo ""
 echo "📖 Documentation:"
 echo "   Quick Start:   cat QUICKSTART.md"
 echo "   Full README:   cat README.md"
-echo "   Security:      cat docs/security_considerations.md"
+echo "   Security:      cat docs/security/SECURITY.md"
 echo ""
 echo "🎯 Try these example prompts:"
 echo "   ✅ Convert the CSV file at data/sample.csv to JSON"

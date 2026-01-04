@@ -5,7 +5,7 @@ import AttackDashboard from './components/AttackDashboard';
 import BlueTeamDashboard from './components/BlueTeamDashboard';
 import SecurityScanner from './components/SecurityScanner';
 import './index.css';
-import './performance.css';
+import './performance_optimizations.css';
 
 function App() {
   return (

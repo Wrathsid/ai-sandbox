@@ -4,10 +4,10 @@ Flask-CORS==4.0.0
 flask-limiter==3.5.0
 gunicorn==21.2.0
 
-# Supabase
-supabase==2.8.1
-gotrue==2.8.1
-postgrest>=0.17.0,<0.18.0
+# Supabase - Unused
+# supabase==2.8.1
+# gotrue==2.8.1
+# postgrest>=0.17.0,<0.18.0
 
 # AWS SDK
 boto3==1.34.0
@@ -15,8 +15,8 @@ boto3==1.34.0
 # PostgreSQL
 psycopg2-binary>=2.9.9
 
-# Google Gemini AI - Keeping for reference/fallback
-google-generativeai==0.3.2
+# Google Gemini AI - Unused
+# google-generativeai==0.3.2
 
 # Groq AI
 groq==0.4.2

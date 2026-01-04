@@ -12,7 +12,7 @@ import {
     Loader2
 } from 'lucide-react';
 import { Toaster, toast } from 'react-hot-toast';
-import '../apple.css';
+import '../apple_design_theme.css';
 import NetworkDiagram from './NetworkDiagram';
 
 // Apple-style spring animation config

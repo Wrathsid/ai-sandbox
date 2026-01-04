@@ -47,13 +47,16 @@ try:
     response = client.chat.completions.create(
         model=model,
         messages=[
-            {"role": "system", "content": "You are a helpful AI assistant "
-                                          "expert in cloud security and "
-                                          "infrastructure."},
-            {"role": "user", "content": prompt}
+            {
+                "role": "system",
+                "content": "You are a helpful AI assistant "
+                "expert in cloud security and "
+                "infrastructure.",
+            },
+            {"role": "user", "content": prompt},
         ],
         temperature=0.3,
-        max_tokens=1000
+        max_tokens=1000,
     )
 
     answer = response.choices[0].message.content

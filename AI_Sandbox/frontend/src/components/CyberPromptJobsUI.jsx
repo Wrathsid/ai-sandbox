@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { Toaster, toast } from 'react-hot-toast';
 import MarkdownRenderer from './MarkdownRenderer';
-import '../cyberpunk.css';
+import '../cyberpunk_theme.css';
 import '../index.css';
 
 // Ultra-smooth spring animation configs

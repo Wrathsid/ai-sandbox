@@ -19,7 +19,7 @@ Write-Host ""
 
 # Step 1: Build Frontend
 Write-Host "Step 1: Building Frontend..." -ForegroundColor Green
-Set-Location -Path "frontend"
+Set-Location -Path "AI_Sandbox\frontend"
 Write-Host "  Running npm run build..." -ForegroundColor Yellow
 npm run build
 if ($LASTEXITCODE -ne 0) {

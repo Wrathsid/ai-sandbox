@@ -1,7 +1,7 @@
 services:
   backend:
     build:
-      context: ./backend
+      context: ./AI_Sandbox/backend
       dockerfile: Dockerfile
     container_name: ai-sandbox-backend
     ports:
@@ -31,7 +31,7 @@ services:
       - AI_FILTER_STRICT_MODE=${AI_FILTER_STRICT_MODE:-true}
       - LOG_LEVEL=${LOG_LEVEL:-INFO}
     volumes:
-      - ./backend:/app
+      - ./AI_Sandbox/backend:/app
       - /var/run/docker.sock:/var/run/docker.sock  # For Docker fallback
       - ${USERPROFILE}/.kube:/home/appuser/.kube:ro  # Mount kubeconfig for Kubernetes access
     networks:
@@ -46,7 +46,7 @@ services:
 
   frontend:
     build:
-      context: ./frontend
+      context: ./AI_Sandbox/frontend
       dockerfile: Dockerfile
     container_name: ai-sandbox-frontend
     ports:

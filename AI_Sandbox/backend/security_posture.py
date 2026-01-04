@@ -14,56 +14,47 @@ class SecurityPosture:
     """Calculate and manage security posture scores"""
 
     # Severity weighting for score calculation
-    SEVERITY_WEIGHTS = {
-        'CRITICAL': 20,
-        'HIGH': 10,
-        'MEDIUM': 5,
-        'LOW': 2,
-        'INFO': 0
-    }
+    SEVERITY_WEIGHTS = {"CRITICAL": 20, "HIGH": 10, "MEDIUM": 5, "LOW": 2, "INFO": 0}
 
     # Category weights (must sum to 1.0)
     CATEGORY_WEIGHTS = {
-        'network': 0.25,
-        'application': 0.35,
-        'infrastructure': 0.25,
-        'data_protection': 0.15
+        "network": 0.25,
+        "application": 0.35,
+        "infrastructure": 0.25,
+        "data_protection": 0.15,
     }
 
     # Vulnerability type to category mapping
     CATEGORY_MAPPING = {
         # Network Security
-        'Missing Security Header': 'network',
-        'CORS Misconfiguration': 'network',
-        'Information Disclosure': 'network',
-        'SSL/TLS Issue': 'network',
-        'Open Port': 'network',
-        'Insecure Protocol': 'network',
-
+        "Missing Security Header": "network",
+        "CORS Misconfiguration": "network",
+        "Information Disclosure": "network",
+        "SSL/TLS Issue": "network",
+        "Open Port": "network",
+        "Insecure Protocol": "network",
         # Application Security
-        'SQL Injection': 'application',
-        'XSS': 'application',
-        'CSRF': 'application',
-        'Broken Access Control': 'application',
-        'SSRF': 'application',
-        'Authentication Bypass': 'application',
-        'API Security': 'application',
-        'Insecure Deserialization': 'application',
-        'Business Logic Flaw': 'application',
-
+        "SQL Injection": "application",
+        "XSS": "application",
+        "CSRF": "application",
+        "Broken Access Control": "application",
+        "SSRF": "application",
+        "Authentication Bypass": "application",
+        "API Security": "application",
+        "Insecure Deserialization": "application",
+        "Business Logic Flaw": "application",
         # Infrastructure Security
-        'AWS Misconfiguration': 'infrastructure',
-        'S3 Bucket': 'infrastructure',
-        'CloudFront Issue': 'infrastructure',
-        'Certificate Issue': 'infrastructure',
-        'Subdomain Exposure': 'infrastructure',
-
+        "AWS Misconfiguration": "infrastructure",
+        "S3 Bucket": "infrastructure",
+        "CloudFront Issue": "infrastructure",
+        "Certificate Issue": "infrastructure",
+        "Subdomain Exposure": "infrastructure",
         # Data Protection
-        'Data Exposure': 'data_protection',
-        'Sensitive Data': 'data_protection',
-        'Encryption Issue': 'data_protection',
-        'Security Logging': 'data_protection',
-        'Log Injection': 'data_protection'
+        "Data Exposure": "data_protection",
+        "Sensitive Data": "data_protection",
+        "Encryption Issue": "data_protection",
+        "Security Logging": "data_protection",
+        "Log Injection": "data_protection",
     }
 
     @staticmethod
@@ -79,26 +70,25 @@ class SecurityPosture:
         """
         if not findings:
             return {
-                'overall': 100,
-                'grade': 'A+',
-                'categories': {
-                    'network': 100,
-                    'application': 100,
-                    'infrastructure': 100,
-                    'data_protection': 100
+                "overall": 100,
+                "grade": "A+",
+                "categories": {
+                    "network": 100,
+                    "application": 100,
+                    "infrastructure": 100,
+                    "data_protection": 100,
                 },
-                'summary': 'No vulnerabilities detected',
-                'findings_count': 0,
-                'critical_count': 0,
-                'calculated_at': datetime.now(timezone.utc).isoformat()
+                "summary": "No vulnerabilities detected",
+                "findings_count": 0,
+                "critical_count": 0,
+                "calculated_at": datetime.now(timezone.utc).isoformat(),
             }
 
         # Calculate category scores
         category_scores = SecurityPosture._calculate_category_scores(findings)
 
         # Calculate weighted overall score
-        overall_score = SecurityPosture._calculate_overall_score(
-            category_scores)
+        overall_score = SecurityPosture._calculate_overall_score(category_scores)
 
         # Get grade
         grade = SecurityPosture._get_grade(overall_score)
@@ -108,17 +98,18 @@ class SecurityPosture:
 
         # Generate summary
         summary = SecurityPosture._generate_summary(
-            overall_score, severity_counts, category_scores)
+            overall_score, severity_counts, category_scores
+        )
 
         return {
-            'overall': round(overall_score, 1),
-            'grade': grade,
-            'categories': {k: round(v, 1) for k, v in category_scores.items()},
-            'summary': summary,
-            'findings_count': len(findings),
-            'critical_count': severity_counts.get('CRITICAL', 0),
-            'severity_breakdown': severity_counts,
-            'calculated_at': datetime.now(timezone.utc).isoformat()
+            "overall": round(overall_score, 1),
+            "grade": grade,
+            "categories": {k: round(v, 1) for k, v in category_scores.items()},
+            "summary": summary,
+            "findings_count": len(findings),
+            "critical_count": severity_counts.get("CRITICAL", 0),
+            "severity_breakdown": severity_counts,
+            "calculated_at": datetime.now(timezone.utc).isoformat(),
         }
 
     @staticmethod
@@ -126,10 +117,10 @@ class SecurityPosture:
         """Calculate score for each category"""
         # Initialize category deductions
         category_deductions: Dict[str, float] = {
-            'network': 0.0,
-            'application': 0.0,
-            'infrastructure': 0.0,
-            'data_protection': 0.0
+            "network": 0.0,
+            "application": 0.0,
+            "infrastructure": 0.0,
+            "data_protection": 0.0,
         }
 
         # Count findings per category for diminishing returns
@@ -137,8 +128,8 @@ class SecurityPosture:
 
         # Process each finding
         for finding in findings:
-            vuln_type = finding.get('vuln_type', '')
-            severity = finding.get('severity', 'INFO')
+            vuln_type = finding.get("vuln_type", "")
+            severity = finding.get("severity", "INFO")
 
             # Determine category
             category = SecurityPosture._get_category(vuln_type)
@@ -171,7 +162,7 @@ class SecurityPosture:
                 return category
 
         # Default to application if unknown
-        return 'application'
+        return "application"
 
     @staticmethod
     def _calculate_overall_score(category_scores: Dict[str, float]) -> float:
@@ -186,53 +177,50 @@ class SecurityPosture:
     def _get_grade(score: float) -> str:
         """Convert score to letter grade"""
         if score >= 97:
-            return 'A+'
+            return "A+"
         elif score >= 93:
-            return 'A'
+            return "A"
         elif score >= 90:
-            return 'A-'
+            return "A-"
         elif score >= 87:
-            return 'B+'
+            return "B+"
         elif score >= 83:
-            return 'B'
+            return "B"
         elif score >= 80:
-            return 'B-'
+            return "B-"
         elif score >= 77:
-            return 'C+'
+            return "C+"
         elif score >= 73:
-            return 'C'
+            return "C"
         elif score >= 70:
-            return 'C-'
+            return "C-"
         elif score >= 67:
-            return 'D+'
+            return "D+"
         elif score >= 63:
-            return 'D'
+            return "D"
         elif score >= 60:
-            return 'D-'
+            return "D-"
         else:
-            return 'F'
+            return "F"
 
     @staticmethod
     def _count_by_severity(findings: List[Dict]) -> Dict[str, int]:
         """Count findings by severity level"""
-        counts = {'CRITICAL': 0, 'HIGH': 0, 'MEDIUM': 0, 'LOW': 0, 'INFO': 0}
+        counts = {"CRITICAL": 0, "HIGH": 0, "MEDIUM": 0, "LOW": 0, "INFO": 0}
         for finding in findings:
-            severity = finding.get('severity', 'INFO')
+            severity = finding.get("severity", "INFO")
             counts[severity] = counts.get(severity, 0) + 1
         return counts
 
     @staticmethod
     def _generate_summary(
-            score: float,
-            severity_counts: Dict,
-            category_scores: Dict) -> str:
+        score: float, severity_counts: Dict, category_scores: Dict
+    ) -> str:
         """Generate human-readable summary"""
         grade = SecurityPosture._get_grade(score)
 
         # Find weakest category
-        weakest_category = min(
-            category_scores,
-            key=lambda k: category_scores[k])
+        weakest_category = min(category_scores, key=lambda k: category_scores[k])
         weakest_score = category_scores[weakest_category]
 
         # Build summary
@@ -246,10 +234,12 @@ class SecurityPosture:
             summary = f"Poor security posture (Grade {grade}). "
 
         # Add critical findings warning
-        if severity_counts.get('CRITICAL', 0) > 0:
-            summary += (f"⚠️ {severity_counts['CRITICAL']} "
-                        f"CRITICAL vulnerabilities "
-                        f"require immediate attention. ")
+        if severity_counts.get("CRITICAL", 0) > 0:
+            summary += (
+                f"⚠️ {severity_counts['CRITICAL']} "
+                f"CRITICAL vulnerabilities "
+                f"require immediate attention. "
+            )
 
         # Add weakest area
         if weakest_score < 80:

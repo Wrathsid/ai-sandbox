@@ -28,9 +28,9 @@ import autoTable from 'jspdf-autotable';
 import LiveConsole from './LiveConsole';
 import { RemediationOption } from './RemediationComponents';
 import { detectEnvironment, parseRemediationOptions } from './remediationHelpers';
-// We rely on global cyberpunk.css now, but keeping this import if it has specific non-conflicting styles.
+// We rely on global cyberpunk_theme.css now, but keeping this import if it has specific non-conflicting styles.
 // Ideally, we move fully to tailwind.
-import '../cyberpunk.css';
+import '../cyberpunk_theme.css';
 import '../index.css';
 
 // Ultra-smooth spring animation configs (matches Home)

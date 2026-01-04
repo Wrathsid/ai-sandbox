@@ -159,9 +159,7 @@ class DatabaseClient:
         if DATABASE_URL:
             try:
                 self.connection_pool = psycopg2.pool.ThreadedConnectionPool(
-                    minconn=1,
-                    maxconn=10,
-                    dsn=DATABASE_URL
+                    minconn=1, maxconn=10, dsn=DATABASE_URL
                 )
                 logger.info("AWS RDS PostgreSQL client initialized from DATABASE_URL")
             except Exception as e:
@@ -172,18 +170,20 @@ class DatabaseClient:
             try:
                 conn_str = f"dbname={DB_NAME} user={DB_USER} password={DB_PASSWORD} host={RDS_ENDPOINT} port={DB_PORT}"
                 self.connection_pool = psycopg2.pool.ThreadedConnectionPool(
-                    minconn=1,
-                    maxconn=10,
-                    dsn=conn_str
+                    minconn=1, maxconn=10, dsn=conn_str
                 )
-                logger.info(f"AWS RDS PostgreSQL client initialized with endpoint: {RDS_ENDPOINT}")
+                logger.info(
+                    f"AWS RDS PostgreSQL client initialized with endpoint: {RDS_ENDPOINT}"
+                )
             except Exception as e:
                 logger.warning(f"Failed to connect to RDS: {e}")
                 logger.warning("Falling back to mock database client for development")
                 self.connection_pool = None
 
         if not self.connection_pool:
-            logger.warning("DATABASE_URL or RDS credentials not set - using mock database")
+            logger.warning(
+                "DATABASE_URL or RDS credentials not set - using mock database"
+            )
             self.client = MockDatabase()
             return
 
@@ -252,41 +252,50 @@ class DatabaseClient:
         """
         if not self.connection_pool:
             logger.warning("No database connection - using mock")
-            return job_data.get('id', f"job-{datetime.utcnow().strftime('%Y%m%d%H%M%S')}")
+            return job_data.get(
+                "id", f"job-{datetime.utcnow().strftime('%Y%m%d%H%M%S')}"
+            )
 
         try:
             # Generate job ID if not provided
-            if 'id' not in job_data:
-                job_data['id'] = f"job-{datetime.utcnow().strftime('%Y%m%d%H%M%S')}"
+            if "id" not in job_data:
+                job_data["id"] = f"job-{datetime.utcnow().strftime('%Y%m%d%H%M%S')}"
 
             # Set default status
-            if 'status' not in job_data:
-                job_data['status'] = 'pending'
+            if "status" not in job_data:
+                job_data["status"] = "pending"
 
             conn = self._get_connection()
             if conn:
                 try:
                     with conn.cursor() as cur:
-                        cur.execute("""
+                        cur.execute(
+                            """
                             INSERT INTO jobs (id, prompt, action, status, plan, script, created_at, metadata)
                             VALUES (%s, %s, %s, %s, %s, %s, NOW(), %s)
-                        """, (
-                            job_data['id'],
-                            job_data.get('prompt', ''),
-                            job_data.get('action', ''),
-                            job_data['status'],
-                            Json(job_data.get('plan')) if job_data.get('plan') else None,
-                            job_data.get('script'),
-                            Json(job_data.get('metadata', {}))
-                        ))
+                        """,
+                            (
+                                job_data["id"],
+                                job_data.get("prompt", ""),
+                                job_data.get("action", ""),
+                                job_data["status"],
+                                Json(job_data.get("plan"))
+                                if job_data.get("plan")
+                                else None,
+                                job_data.get("script"),
+                                Json(job_data.get("metadata", {})),
+                            ),
+                        )
                         conn.commit()
                         logger.info(f"Created job: {job_data['id']}")
-                        return job_data['id']
+                        return job_data["id"]
                 finally:
                     self._return_connection(conn)
         except Exception as e:
             logger.error(f"Failed to create job: {e}")
-            return job_data.get('id', f"job-{datetime.utcnow().strftime('%Y%m%d%H%M%S')}")
+            return job_data.get(
+                "id", f"job-{datetime.utcnow().strftime('%Y%m%d%H%M%S')}"
+            )
 
     def get_job(self, job_id: str) -> Optional[Dict]:
         """
@@ -337,12 +346,14 @@ class DatabaseClient:
                         set_clause = ", ".join([f"{k} = %s" for k in updates.keys()])
                         values = []
                         for k, v in updates.items():
-                            if k in ['plan', 'metadata', 'artifacts']:
+                            if k in ["plan", "metadata", "artifacts"]:
                                 values.append(Json(v) if v else None)
                             else:
                                 values.append(v)
                         values.append(job_id)
-                        cur.execute(f"UPDATE jobs SET {set_clause} WHERE id = %s", values)
+                        cur.execute(
+                            f"UPDATE jobs SET {set_clause} WHERE id = %s", values
+                        )
                         conn.commit()
                         logger.info(f"Updated job {job_id}")
                         return True
@@ -352,7 +363,9 @@ class DatabaseClient:
             logger.error(f"Failed to update job {job_id}: {e}")
             return False
 
-    def update_job_status(self, job_id: str, status: str, error: Optional[str] = None) -> bool:
+    def update_job_status(
+        self, job_id: str, status: str, error: Optional[str] = None
+    ) -> bool:
         """
         Update job status
 
@@ -364,20 +377,22 @@ class DatabaseClient:
         Returns:
             Success status
         """
-        updates = {'status': status}
+        updates = {"status": status}
 
-        if status == 'running':
-            updates['started_at'] = datetime.utcnow().isoformat()
+        if status == "running":
+            updates["started_at"] = datetime.utcnow().isoformat()
 
-        if status in ['completed', 'failed']:
-            updates['completed_at'] = datetime.utcnow().isoformat()
+        if status in ["completed", "failed"]:
+            updates["completed_at"] = datetime.utcnow().isoformat()
 
         if error:
-            updates['error'] = error
+            updates["error"] = error
 
         return self.update_job(job_id, updates)
 
-    def list_jobs(self, status: Optional[str] = None, limit: int = 50, offset: int = 0) -> List[Dict]:
+    def list_jobs(
+        self, status: Optional[str] = None, limit: int = 50, offset: int = 0
+    ) -> List[Dict]:
         """
         List jobs with optional filtering
 
@@ -452,7 +467,7 @@ class DatabaseClient:
             Stats dict
         """
         if not self.connection_pool:
-            return {'total': 0, 'by_status': {}}
+            return {"total": 0, "by_status": {}}
 
         try:
             conn = self._get_connection()
@@ -462,17 +477,17 @@ class DatabaseClient:
                         cur.execute("SELECT status, COUNT(*) FROM jobs GROUP BY status")
                         results = cur.fetchall()
 
-                        stats = {'total': 0, 'by_status': {}}
+                        stats = {"total": 0, "by_status": {}}
                         for status, count in results:
-                            stats['by_status'][status] = count
-                            stats['total'] += count
+                            stats["by_status"][status] = count
+                            stats["total"] += count
 
                         return stats
                 finally:
                     self._return_connection(conn)
         except Exception as e:
             logger.error(f"Failed to get job stats: {e}")
-            return {'total': 0, 'by_status': {}}
+            return {"total": 0, "by_status": {}}
 
     def clear_all_jobs(self) -> int:
         """Clear all jobs from the database"""

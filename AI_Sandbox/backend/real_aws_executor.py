@@ -13,16 +13,16 @@ from datetime import datetime
 logger = logging.getLogger(__name__)
 
 # Suppress boto3/botocore credential warnings (expected when IRSA isn't configured)
-warnings.filterwarnings('ignore', message='.*Refreshing temporary credentials.*')
-logging.getLogger('botocore.credentials').setLevel(logging.ERROR)
+warnings.filterwarnings("ignore", message=".*Refreshing temporary credentials.*")
+logging.getLogger("botocore.credentials").setLevel(logging.ERROR)
 
 # AWS Clients
 SESSION = boto3.Session()
-EC2_CLIENT = SESSION.client('ec2', region_name='ap-southeast-1')
-S3_CLIENT = SESSION.client('s3', region_name='ap-southeast-1')
-IAM_CLIENT = SESSION.client('iam', region_name='ap-southeast-1')
-STS_CLIENT = SESSION.client('sts', region_name='ap-southeast-1')
-CLOUDFORMATION_CLIENT = SESSION.client('cloudformation', region_name='ap-southeast-1')
+EC2_CLIENT = SESSION.client("ec2", region_name="ap-southeast-1")
+S3_CLIENT = SESSION.client("s3", region_name="ap-southeast-1")
+IAM_CLIENT = SESSION.client("iam", region_name="ap-southeast-1")
+STS_CLIENT = SESSION.client("sts", region_name="ap-southeast-1")
+CLOUDFORMATION_CLIENT = SESSION.client("cloudformation", region_name="ap-southeast-1")
 
 
 class RealAWSExecutor:
@@ -36,11 +36,11 @@ class RealAWSExecutor:
         """Get current AWS account ID"""
         try:
             response = STS_CLIENT.get_caller_identity()
-            return response['Account']
+            return response["Account"]
         except Exception as e:
             # Suppress OIDC provider errors (expected when IRSA isn't configured)
             error_str = str(e)
-            if 'OpenIDConnect' in error_str or 'InvalidIdentityToken' in error_str:
+            if "OpenIDConnect" in error_str or "InvalidIdentityToken" in error_str:
                 logger.debug(f"IRSA not configured (expected): {e}")
             else:
                 logger.warning(f"Could not get AWS account ID: {e}")
@@ -59,17 +59,13 @@ class RealAWSExecutor:
         """
         try:
             # Parse command
-            if command.startswith('aws '):
+            if command.startswith("aws "):
                 return self._execute_aws_cli_command(command)
             else:
                 return self._execute_native_command(command, params)
         except Exception as e:
             logger.error(f"Failed to execute command: {e}")
-            return {
-                'success': False,
-                'error': str(e),
-                'output': None
-            }
+            return {"success": False, "error": str(e), "output": None}
 
     def _execute_aws_cli_command(self, command: str) -> Dict:
         """Execute AWS CLI command"""
@@ -77,45 +73,38 @@ class RealAWSExecutor:
 
         try:
             result = subprocess.run(
-                command.split(),
-                capture_output=True,
-                text=True,
-                timeout=30
+                command.split(), capture_output=True, text=True, timeout=30
             )
 
             return {
-                'success': result.returncode == 0,
-                'output': result.stdout,
-                'error': result.stderr,
-                'command': command
+                "success": result.returncode == 0,
+                "output": result.stdout,
+                "error": result.stderr,
+                "command": command,
             }
         except Exception as e:
-            return {
-                'success': False,
-                'error': str(e),
-                'command': command
-            }
+            return {"success": False, "error": str(e), "command": command}
 
     def _execute_native_command(self, command: str, params: Optional[Dict]) -> Dict:
         """Execute native AWS SDK command"""
 
         # Map common commands to AWS SDK calls
         commands = {
-            'list_ec2_instances': self._list_ec2_instances,
-            'list_s3_buckets': self._list_s3_buckets,
-            'get_iam_policies': self._get_iam_policies,
-            'list_security_groups': self._list_security_groups,
-            'get_account_info': self._get_account_info,
-            'scan_resources': self._scan_resources,
+            "list_ec2_instances": self._list_ec2_instances,
+            "list_s3_buckets": self._list_s3_buckets,
+            "get_iam_policies": self._get_iam_policies,
+            "list_security_groups": self._list_security_groups,
+            "get_account_info": self._get_account_info,
+            "scan_resources": self._scan_resources,
         }
 
         if command in commands:
             return commands[command](params)
         else:
             return {
-                'success': False,
-                'error': f'Unknown command: {command}',
-                'available_commands': list(commands.keys())
+                "success": False,
+                "error": f"Unknown command: {command}",
+                "available_commands": list(commands.keys()),
             }
 
     def _list_ec2_instances(self, params: Optional[Dict]) -> Dict:
@@ -124,27 +113,26 @@ class RealAWSExecutor:
             response = EC2_CLIENT.describe_instances()
 
             instances = []
-            for reservation in response['Reservations']:
-                for instance in reservation['Instances']:
-                    instances.append({
-                        'InstanceId': instance.get('InstanceId'),
-                        'InstanceType': instance.get('InstanceType'),
-                        'State': instance.get('State', {}).get('Name'),
-                        'PublicIp': instance.get('PublicIpAddress'),
-                        'PrivateIp': instance.get('PrivateIpAddress'),
-                        'LaunchTime': str(instance.get('LaunchTime')),
-                    })
+            for reservation in response["Reservations"]:
+                for instance in reservation["Instances"]:
+                    instances.append(
+                        {
+                            "InstanceId": instance.get("InstanceId"),
+                            "InstanceType": instance.get("InstanceType"),
+                            "State": instance.get("State", {}).get("Name"),
+                            "PublicIp": instance.get("PublicIpAddress"),
+                            "PrivateIp": instance.get("PrivateIpAddress"),
+                            "LaunchTime": str(instance.get("LaunchTime")),
+                        }
+                    )
 
             return {
-                'success': True,
-                'output': json.dumps(instances, indent=2),
-                'count': len(instances)
+                "success": True,
+                "output": json.dumps(instances, indent=2),
+                "count": len(instances),
             }
         except Exception as e:
-            return {
-                'success': False,
-                'error': str(e)
-            }
+            return {"success": False, "error": str(e)}
 
     def _list_s3_buckets(self, params: Optional[Dict]) -> Dict:
         """List S3 buckets"""
@@ -152,65 +140,65 @@ class RealAWSExecutor:
             response = S3_CLIENT.list_buckets()
 
             buckets = []
-            for bucket in response['Buckets']:
+            for bucket in response["Buckets"]:
                 try:
                     # Check public access
-                    S3_CLIENT.get_bucket_acl(Bucket=bucket['Name'])
-                    buckets.append({
-                        'Name': bucket['Name'],
-                        'CreationDate': str(bucket['CreationDate']),
-                        'Public': self._check_bucket_public(bucket['Name'])
-                    })
+                    S3_CLIENT.get_bucket_acl(Bucket=bucket["Name"])
+                    buckets.append(
+                        {
+                            "Name": bucket["Name"],
+                            "CreationDate": str(bucket["CreationDate"]),
+                            "Public": self._check_bucket_public(bucket["Name"]),
+                        }
+                    )
                 except Exception:
-                    buckets.append({
-                        'Name': bucket['Name'],
-                        'CreationDate': str(bucket['CreationDate']),
-                        'Public': 'Unknown'
-                    })
+                    buckets.append(
+                        {
+                            "Name": bucket["Name"],
+                            "CreationDate": str(bucket["CreationDate"]),
+                            "Public": "Unknown",
+                        }
+                    )
 
             return {
-                'success': True,
-                'output': json.dumps(buckets, indent=2),
-                'count': len(buckets)
+                "success": True,
+                "output": json.dumps(buckets, indent=2),
+                "count": len(buckets),
             }
         except Exception as e:
-            return {
-                'success': False,
-                'error': str(e)
-            }
+            return {"success": False, "error": str(e)}
 
     def _check_bucket_public(self, bucket_name: str) -> str:
         """Check if bucket is publicly accessible"""
         try:
             # This is a simplified check
-            return 'Possible'
+            return "Possible"
         except Exception:
-            return 'Unknown'
+            return "Unknown"
 
     def _get_iam_policies(self, params: Optional[Dict]) -> Dict:
         """Get IAM policies"""
         try:
-            response = IAM_CLIENT.list_policies(Scope='Local')
+            response = IAM_CLIENT.list_policies(Scope="Local")
 
             policies = []
-            for policy in response['Policies']:
-                policies.append({
-                    'PolicyName': policy['PolicyName'],
-                    'Arn': policy['Arn'],
-                    'CreateDate': str(policy['CreateDate']),
-                    'UpdateDate': str(policy['UpdateDate']),
-                })
+            for policy in response["Policies"]:
+                policies.append(
+                    {
+                        "PolicyName": policy["PolicyName"],
+                        "Arn": policy["Arn"],
+                        "CreateDate": str(policy["CreateDate"]),
+                        "UpdateDate": str(policy["UpdateDate"]),
+                    }
+                )
 
             return {
-                'success': True,
-                'output': json.dumps(policies, indent=2),
-                'count': len(policies)
+                "success": True,
+                "output": json.dumps(policies, indent=2),
+                "count": len(policies),
             }
         except Exception as e:
-            return {
-                'success': False,
-                'error': str(e)
-            }
+            return {"success": False, "error": str(e)}
 
     def _list_security_groups(self, params: Optional[Dict]) -> Dict:
         """List security groups"""
@@ -218,24 +206,23 @@ class RealAWSExecutor:
             response = EC2_CLIENT.describe_security_groups()
 
             groups = []
-            for sg in response['SecurityGroups']:
-                groups.append({
-                    'GroupId': sg['GroupId'],
-                    'GroupName': sg['GroupName'],
-                    'Description': sg['Description'],
-                    'IpPermissions': sg.get('IpPermissions', []),
-                })
+            for sg in response["SecurityGroups"]:
+                groups.append(
+                    {
+                        "GroupId": sg["GroupId"],
+                        "GroupName": sg["GroupName"],
+                        "Description": sg["Description"],
+                        "IpPermissions": sg.get("IpPermissions", []),
+                    }
+                )
 
             return {
-                'success': True,
-                'output': json.dumps(groups, indent=2),
-                'count': len(groups)
+                "success": True,
+                "output": json.dumps(groups, indent=2),
+                "count": len(groups),
             }
         except Exception as e:
-            return {
-                'success': False,
-                'error': str(e)
-            }
+            return {"success": False, "error": str(e)}
 
     def _get_account_info(self, params: Optional[Dict]) -> Dict:
         """Get AWS account information"""
@@ -243,40 +230,37 @@ class RealAWSExecutor:
             identity = STS_CLIENT.get_caller_identity()
 
             return {
-                'success': True,
-                'output': json.dumps({
-                    'AccountId': identity['Account'],
-                    'Arn': identity['Arn'],
-                    'UserId': identity['UserId']
-                }, indent=2)
+                "success": True,
+                "output": json.dumps(
+                    {
+                        "AccountId": identity["Account"],
+                        "Arn": identity["Arn"],
+                        "UserId": identity["UserId"],
+                    },
+                    indent=2,
+                ),
             }
         except Exception as e:
-            return {
-                'success': False,
-                'error': str(e)
-            }
+            return {"success": False, "error": str(e)}
 
     def _scan_resources(self, params: Optional[Dict]) -> Dict:
         """Comprehensive resource scan"""
         try:
             resources = {
-                'timestamp': datetime.now().isoformat(),
-                'account_id': self.account_id,
-                'ec2_instances': self._list_ec2_instances(None),
-                's3_buckets': self._list_s3_buckets(None),
-                'security_groups': self._list_security_groups(None),
+                "timestamp": datetime.now().isoformat(),
+                "account_id": self.account_id,
+                "ec2_instances": self._list_ec2_instances(None),
+                "s3_buckets": self._list_s3_buckets(None),
+                "security_groups": self._list_security_groups(None),
             }
 
             return {
-                'success': True,
-                'output': json.dumps(resources, indent=2),
-                'report': 'reconnaissance_report.json'
+                "success": True,
+                "output": json.dumps(resources, indent=2),
+                "report": "reconnaissance_report.json",
             }
         except Exception as e:
-            return {
-                'success': False,
-                'error': str(e)
-            }
+            return {"success": False, "error": str(e)}
 
 
 def get_real_executor():

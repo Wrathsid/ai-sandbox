@@ -11,6 +11,9 @@
 ![GitHub issues](https://img.shields.io/github/issues/Wrathsid/ai-sandbox)
 ![GitHub last commit](https://img.shields.io/github/last-commit/Wrathsid/ai-sandbox)
 ![Code size](https://img.shields.io/github/languages/code-size/Wrathsid/ai-sandbox)
+![Tests](https://github.com/Wrathsid/ai-sandbox/workflows/Run%20Tests/badge.svg)
+![Lint](https://github.com/Wrathsid/ai-sandbox/workflows/Lint%20Code/badge.svg)
+![Security](https://github.com/Wrathsid/ai-sandbox/workflows/Security%20Scanning/badge.svg)
 
 **The AI Cloud Security Sandbox is a hands-on cybersecurity lab that simulates real-world cloud security failures inside a controlled AWS environment. It enables learners to safely explore offensive and defensive security techniques, infrastructure misconfigurations, and vulnerability analysis using containerized workloads and AI-assisted explanations.**
 

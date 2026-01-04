@@ -40,19 +40,19 @@ clean: ## Clean up containers, volumes, and images
 
 test: ## Run backend tests
 	@echo "Running backend tests..."
-	cd backend && pytest tests/ -v
+	cd AI_Sandbox/backend && pytest tests/ -v
 
 test-filter: ## Run AI filter tests only
 	@echo "Running AI filter tests..."
-	cd backend && pytest tests/test_ai_filter.py -v
+	cd AI_Sandbox/backend && pytest tests/test_ai_filter.py -v
 
 test-endpoints: ## Run endpoint tests only
 	@echo "Running endpoint tests..."
-	cd backend && pytest tests/test_endpoints.py -v
+	cd AI_Sandbox/backend && pytest tests/test_endpoints.py -v
 
 lint-backend: ## Lint backend code
 	@echo "Linting backend..."
-	cd backend && flake8 . --exclude=venv,__pycache__
+	cd AI_Sandbox/backend && flake8 . --exclude=venv,__pycache__
 
 kind-create: ## Create kind cluster
 	@echo "Creating kind cluster..."
@@ -82,19 +82,19 @@ setup-env: ## Copy .env.example to .env
 
 install-backend-deps: ## Install backend Python dependencies
 	@echo "Installing backend dependencies..."
-	cd backend && pip install -r requirements.txt
+	cd AI_Sandbox/backend && pip install -r requirements.txt
 
 install-frontend-deps: ## Install frontend Node dependencies
 	@echo "Installing frontend dependencies..."
-	cd frontend && npm install
+	cd AI_Sandbox/frontend && npm install
 
 dev-backend: ## Run backend in development mode
 	@echo "Starting backend in dev mode..."
-	cd backend && python app.py
+	cd AI_Sandbox/backend && python app.py
 
 dev-frontend: ## Run frontend in development mode
 	@echo "Starting frontend in dev mode..."
-	cd frontend && npm start
+	cd AI_Sandbox/frontend && npm start
 
 setup: setup-env install-backend-deps install-frontend-deps ## Complete setup
 	@echo "Setup complete! Edit .env and then run 'make up'"

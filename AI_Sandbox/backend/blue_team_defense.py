@@ -16,28 +16,38 @@ class MockCredentialProtection:
     @staticmethod
     def scan_credentials() -> Dict[str, Any]:
         """Simulate credential scanning"""
-        return {"status": "success",
-                "simulation": True,
-                "timestamp": datetime.now(timezone.utc).isoformat(),
-                "findings": {"hardcoded_credentials": 3,
-                             "environment_variables": 2,
-                             "config_files": 1,
-                             "exposed_keys": 4},
-                "details": [{"type": "AWS Access Key",
-                             "location": "config/production.env",
-                             "risk": "HIGH",
-                             "recommendation": "Migrate to AWS Secrets "
-                             "Manager"},
-                            {"type": "Database Password",
-                             "location": "src/database.py",
-                             "risk": "CRITICAL",
-                             "recommendation": "Use environment variables "
-                             "with Secrets Manager"},
-                            {"type": "API Key",
-                             "location": ".env.production",
-                             "risk": "HIGH",
-                             "recommendation": "Rotate and store in "
-                             "Secrets Manager"}]}
+        return {
+            "status": "success",
+            "simulation": True,
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "findings": {
+                "hardcoded_credentials": 3,
+                "environment_variables": 2,
+                "config_files": 1,
+                "exposed_keys": 4,
+            },
+            "details": [
+                {
+                    "type": "AWS Access Key",
+                    "location": "config/production.env",
+                    "risk": "HIGH",
+                    "recommendation": "Migrate to AWS Secrets " "Manager",
+                },
+                {
+                    "type": "Database Password",
+                    "location": "src/database.py",
+                    "risk": "CRITICAL",
+                    "recommendation": "Use environment variables "
+                    "with Secrets Manager",
+                },
+                {
+                    "type": "API Key",
+                    "location": ".env.production",
+                    "risk": "HIGH",
+                    "recommendation": "Rotate and store in " "Secrets Manager",
+                },
+            ],
+        }
 
     @staticmethod
     def migrate_to_secrets_manager() -> Dict[str, Any]:
@@ -49,15 +59,20 @@ class MockCredentialProtection:
             "migrated_secrets": 10,
             "rotation_enabled": True,
             "secrets": [
-                {"name": "prod/database/password", "status": "MIGRATED",
-                 "rotation": "30 days"},
-                {"name": "prod/api/key", "status": "MIGRATED",
-                 "rotation": "90 days"},
-                {"name": "prod/aws/access_key", "status": "MIGRATED",
-                 "rotation": "90 days"},
+                {
+                    "name": "prod/database/password",
+                    "status": "MIGRATED",
+                    "rotation": "30 days",
+                },
+                {"name": "prod/api/key", "status": "MIGRATED", "rotation": "90 days"},
+                {
+                    "name": "prod/aws/access_key",
+                    "status": "MIGRATED",
+                    "rotation": "90 days",
+                },
             ],
             "message": "Successfully migrated 10 credentials to AWS "
-            "Secrets Manager (SIMULATED)"
+            "Secrets Manager (SIMULATED)",
         }
 
     @staticmethod
@@ -71,9 +86,9 @@ class MockCredentialProtection:
             "configuration": {
                 "imdsv2_required": True,
                 "hop_limit": 1,
-                "legacy_disabled": True
+                "legacy_disabled": True,
             },
-            "message": "IMDSv2 enforced on all EC2 instances (SIMULATED)"
+            "message": "IMDSv2 enforced on all EC2 instances (SIMULATED)",
         }
 
 
@@ -84,62 +99,62 @@ class MockAWSSecurityHardening:
     def audit_s3_buckets() -> Dict[str, Any]:
         """REAL S3 bucket security audit using AWS API"""
         try:
-            s3_client = boto3.client('s3')
+            s3_client = boto3.client("s3")
             buckets_data = []
 
             # List all buckets
             response = s3_client.list_buckets()
-            buckets = response.get('Buckets', [])
+            buckets = response.get("Buckets", [])
 
             for bucket in buckets:
-                bucket_name = bucket['Name']
+                bucket_name = bucket["Name"]
                 bucket_info = {
                     "name": bucket_name,
                     "public": False,
                     "encrypted": False,
                     "versioning": False,
-                    "logging": False
+                    "logging": False,
                 }
 
                 try:
                     # Check public access block
                     try:
                         public_block = s3_client.get_public_access_block(
-                            Bucket=bucket_name)
-                        config = public_block[
-                            'PublicAccessBlockConfiguration']
-                        bucket_info["public"] = not all([
-                            config.get('BlockPublicAcls', False),
-                            config.get('BlockPublicPolicy', False),
-                            config.get('IgnorePublicAcls', False),
-                            config.get('RestrictPublicBuckets', False)
-                        ])
+                            Bucket=bucket_name
+                        )
+                        config = public_block["PublicAccessBlockConfiguration"]
+                        bucket_info["public"] = not all(
+                            [
+                                config.get("BlockPublicAcls", False),
+                                config.get("BlockPublicPolicy", False),
+                                config.get("IgnorePublicAcls", False),
+                                config.get("RestrictPublicBuckets", False),
+                            ]
+                        )
                     except BaseException:
                         # Assume public if can't check
                         bucket_info["public"] = True
 
                     # Check encryption
                     try:
-                        s3_client.get_bucket_encryption(
-                            Bucket=bucket_name)
+                        s3_client.get_bucket_encryption(Bucket=bucket_name)
                         bucket_info["encrypted"] = True
                     except BaseException:
                         bucket_info["encrypted"] = False
 
                     # Check versioning
                     try:
-                        versioning = s3_client.get_bucket_versioning(
-                            Bucket=bucket_name)
-                        bucket_info["versioning"] = versioning.get(
-                            'Status') == 'Enabled'
+                        versioning = s3_client.get_bucket_versioning(Bucket=bucket_name)
+                        bucket_info["versioning"] = (
+                            versioning.get("Status") == "Enabled"
+                        )
                     except BaseException:
                         bucket_info["versioning"] = False
 
                     # Check logging
                     try:
-                        logging = s3_client.get_bucket_logging(
-                            Bucket=bucket_name)
-                        bucket_info["logging"] = 'LoggingEnabled' in logging
+                        logging = s3_client.get_bucket_logging(Bucket=bucket_name)
+                        bucket_info["logging"] = "LoggingEnabled" in logging
                     except BaseException:
                         bucket_info["logging"] = False
 
@@ -149,19 +164,17 @@ class MockAWSSecurityHardening:
 
                 buckets_data.append(bucket_info)
 
-            public_count = sum(
-                1 for b in buckets_data if b.get(
-                    "public", False))
+            public_count = sum(1 for b in buckets_data if b.get("public", False))
             unencrypted_count = sum(
-                1 for b in buckets_data if not b.get(
-                    "encrypted", False))
+                1 for b in buckets_data if not b.get("encrypted", False)
+            )
 
             # Calculate risk score
             total = len(buckets_data)
             if total > 0:
                 risk_score = int(
-                    ((public_count * 2 + unencrypted_count) /
-                     (total * 3)) * 100)
+                    ((public_count * 2 + unencrypted_count) / (total * 3)) * 100
+                )
             else:
                 risk_score = 0
 
@@ -173,7 +186,7 @@ class MockAWSSecurityHardening:
                 "public_buckets": public_count,
                 "unencrypted_buckets": unencrypted_count,
                 "buckets": buckets_data,
-                "risk_score": risk_score
+                "risk_score": risk_score,
             }
 
         except Exception as e:
@@ -188,7 +201,7 @@ class MockAWSSecurityHardening:
                 "public_buckets": 0,
                 "unencrypted_buckets": 0,
                 "buckets": [],
-                "risk_score": 0
+                "risk_score": 0,
             }
 
     @staticmethod
@@ -203,11 +216,11 @@ class MockAWSSecurityHardening:
                 "Enabled AES-256 encryption on 4 buckets",
                 "Enabled versioning on 6 buckets",
                 "Configured lifecycle policies on 10 buckets",
-                "Enabled access logging on 6 buckets"
+                "Enabled access logging on 6 buckets",
             ],
             "buckets_secured": 10,
             "new_risk_score": 20,
-            "message": "S3 security hardening completed (SIMULATED)"
+            "message": "S3 security hardening completed (SIMULATED)",
         }
 
     @staticmethod
@@ -216,17 +229,13 @@ class MockAWSSecurityHardening:
         return {
             "status": "success",
             "simulation": True,
-            "timestamp": datetime.now(
-                timezone.utc).isoformat(),
-            "regions": [
-                "us-east-1",
-                "us-west-2",
-                "eu-west-1",
-                "ap-southeast-1"],
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "regions": ["us-east-1", "us-west-2", "eu-west-1", "ap-southeast-1"],
             "log_validation": True,
             "s3_bucket": "cloudtrail-logs-demo",
             "cloudwatch_enabled": True,
-            "message": "CloudTrail enabled in 4 regions (SIMULATED)"}
+            "message": "CloudTrail enabled in 4 regions (SIMULATED)",
+        }
 
     @staticmethod
     def enable_aws_config() -> Dict[str, Any]:
@@ -239,10 +248,10 @@ class MockAWSSecurityHardening:
             "compliance_status": {
                 "compliant": 18,
                 "non_compliant": 5,
-                "not_applicable": 2
+                "not_applicable": 2,
             },
             "auto_remediation": True,
-            "message": "AWS Config enabled with 25 rules (SIMULATED)"
+            "message": "AWS Config enabled with 25 rules (SIMULATED)",
         }
 
 
@@ -253,22 +262,22 @@ class MockIAMGovernance:
     def analyze_policies() -> Dict[str, Any]:
         """REAL IAM policy analysis using AWS API"""
         try:
-            iam_client = boto3.client('iam')
+            iam_client = boto3.client("iam")
             policies_data = []
 
             # List all customer managed policies
-            paginator = iam_client.get_paginator('list_policies')
-            for response in paginator.paginate(Scope='Local'):
-                for policy in response['Policies']:
+            paginator = iam_client.get_paginator("list_policies")
+            for response in paginator.paginate(Scope="Local"):
+                for policy in response["Policies"]:
                     try:
                         # Get policy version
                         policy_version = iam_client.get_policy_version(
-                            PolicyArn=policy['Arn'],
-                            VersionId=policy['DefaultVersionId']
+                            PolicyArn=policy["Arn"],
+                            VersionId=policy["DefaultVersionId"],
                         )
 
-                        document = policy_version['PolicyVersion']['Document']
-                        statements = document.get('Statement', [])
+                        document = policy_version["PolicyVersion"]["Document"]
+                        statements = document.get("Statement", [])
                         if not isinstance(statements, list):
                             statements = [statements]
 
@@ -279,25 +288,25 @@ class MockIAMGovernance:
 
                         for statement in statements:
                             # Check actions
-                            stmt_actions = statement.get('Action', [])
+                            stmt_actions = statement.get("Action", [])
                             if isinstance(stmt_actions, str):
                                 stmt_actions = [stmt_actions]
                             for action in stmt_actions:
-                                if '*' in action:
+                                if "*" in action:
                                     wildcards += 1
                                 actions.add(action)
 
                             # Check resources
-                            stmt_resources = statement.get('Resource', [])
+                            stmt_resources = statement.get("Resource", [])
                             if isinstance(stmt_resources, str):
                                 stmt_resources = [stmt_resources]
                             for resource in stmt_resources:
-                                if '*' in resource or resource == '*':
+                                if "*" in resource or resource == "*":
                                     wildcards += 1
                                 resources.add(resource)
 
                         # Determine risk level
-                        if '*' in actions or (wildcards >= 5):
+                        if "*" in actions or (wildcards >= 5):
                             risk = "CRITICAL"
                         elif wildcards >= 3:
                             risk = "HIGH"
@@ -308,50 +317,53 @@ class MockIAMGovernance:
 
                         # Get attached entities count
                         entities = iam_client.list_entities_for_policy(
-                            PolicyArn=policy['Arn'],
-                            MaxItems=100
+                            PolicyArn=policy["Arn"], MaxItems=100
                         )
-                        users_count = len(entities.get('PolicyUsers', [])) + \
-                            len(entities.get('PolicyGroups', [])) + \
-                            len(entities.get('PolicyRoles', []))
+                        users_count = (
+                            len(entities.get("PolicyUsers", []))
+                            + len(entities.get("PolicyGroups", []))
+                            + len(entities.get("PolicyRoles", []))
+                        )
 
                         # Generate recommendation
                         if risk == "CRITICAL":
-                            recommendation = ("Replace with least privilege "
-                                              "policies - avoid wildcard (*) "
-                                              "actions")
+                            recommendation = (
+                                "Replace with least privilege "
+                                "policies - avoid wildcard (*) "
+                                "actions"
+                            )
                         elif risk == "HIGH":
-                            recommendation = ("Limit to specific resources "
-                                              "instead of wildcards")
+                            recommendation = (
+                                "Limit to specific resources " "instead of wildcards"
+                            )
                         elif risk == "MEDIUM":
-                            recommendation = ("Consider scoping down "
-                                              "permissions")
+                            recommendation = "Consider scoping down " "permissions"
                         else:
                             recommendation = "Policy is well-scoped"
 
-                        policies_data.append({
-                            "name": policy['PolicyName'],
-                            "risk": risk,
-                            "wildcards": wildcards,
-                            "actions": list(actions)[:5],  # Limit to first 5
-                            # Limit to first 5
-                            "resources": list(resources)[:5],
-                            "users": users_count,
-                            "recommendation": recommendation
-                        })
+                        policies_data.append(
+                            {
+                                "name": policy["PolicyName"],
+                                "risk": risk,
+                                "wildcards": wildcards,
+                                "actions": list(actions)[:5],  # Limit to first 5
+                                # Limit to first 5
+                                "resources": list(resources)[:5],
+                                "users": users_count,
+                                "recommendation": recommendation,
+                            }
+                        )
 
                     except Exception:
                         # Skip policies we can't analyze
                         continue
 
             # Count by risk level
-            critical_risk = sum(
-                1 for p in policies_data if p['risk'] == 'CRITICAL')
-            high_risk = sum(1 for p in policies_data if p['risk'] == 'HIGH')
-            medium_risk = sum(
-                1 for p in policies_data if p['risk'] == 'MEDIUM')
-            low_risk = sum(1 for p in policies_data if p['risk'] == 'LOW')
-            total_wildcards = sum(p['wildcards'] for p in policies_data)
+            critical_risk = sum(1 for p in policies_data if p["risk"] == "CRITICAL")
+            high_risk = sum(1 for p in policies_data if p["risk"] == "HIGH")
+            medium_risk = sum(1 for p in policies_data if p["risk"] == "MEDIUM")
+            low_risk = sum(1 for p in policies_data if p["risk"] == "LOW")
+            total_wildcards = sum(p["wildcards"] for p in policies_data)
 
             return {
                 "status": "success",
@@ -363,7 +375,7 @@ class MockIAMGovernance:
                 "medium_risk": medium_risk,
                 "low_risk": low_risk,
                 "policies": policies_data,
-                "total_wildcards": total_wildcards
+                "total_wildcards": total_wildcards,
             }
 
         except Exception as e:
@@ -380,7 +392,7 @@ class MockIAMGovernance:
                 "medium_risk": 0,
                 "low_risk": 0,
                 "policies": [],
-                "total_wildcards": 0
+                "total_wildcards": 0,
             }
 
     @staticmethod
@@ -398,9 +410,9 @@ class MockIAMGovernance:
                 "Added permission boundaries to DeveloperAccess",
                 "Scoped S3FullAccess to specific buckets",
                 "Enabled MFA requirement for all users",
-                "Implemented assume-role conditions"
+                "Implemented assume-role conditions",
             ],
-            "message": "Least privilege policies implemented (SIMULATED)"
+            "message": "Least privilege policies implemented (SIMULATED)",
         }
 
     @staticmethod
@@ -415,17 +427,17 @@ class MockIAMGovernance:
                     "resource": "S3 Bucket: prod-app-data",
                     "issue": "External access granted",
                     "principal": "AWS Account: 123456789012",
-                    "severity": "HIGH"
+                    "severity": "HIGH",
                 },
                 {
                     "resource": "IAM Role: CrossAccountRole",
                     "issue": "Trust policy allows external account",
                     "principal": "AWS Account: 987654321098",
-                    "severity": "MEDIUM"
-                }
+                    "severity": "MEDIUM",
+                },
             ],
             "total_findings": 2,
-            "message": "IAM Access Analyzer enabled (SIMULATED)"
+            "message": "IAM Access Analyzer enabled (SIMULATED)",
         }
 
 
@@ -436,31 +448,27 @@ class MockNetworkSecurity:
     def audit_security_groups() -> Dict[str, Any]:
         """REAL security group audit using AWS API"""
         try:
-            ec2_client = boto3.client('ec2')
+            ec2_client = boto3.client("ec2")
             sgs_data = []
 
             # List all security groups
             response = ec2_client.describe_security_groups()
-            security_groups = response.get('SecurityGroups', [])
+            security_groups = response.get("SecurityGroups", [])
 
             for sg in security_groups:
-                sg_info = {
-                    "id": sg['GroupId'],
-                    "name": sg['GroupName'],
-                    "rules": []
-                }
+                sg_info = {"id": sg["GroupId"], "name": sg["GroupName"], "rules": []}
 
                 # Analyze ingress rules
-                for rule in sg.get('IpPermissions', []):
-                    from_port = rule.get('FromPort', 'All')
-                    to_port = rule.get('ToPort', 'All')
+                for rule in sg.get("IpPermissions", []):
+                    from_port = rule.get("FromPort", "All")
+                    to_port = rule.get("ToPort", "All")
 
                     # Check each IP range
-                    for ip_range in rule.get('IpRanges', []):
-                        cidr = ip_range.get('CidrIp', 'Unknown')
+                    for ip_range in rule.get("IpRanges", []):
+                        cidr = ip_range.get("CidrIp", "Unknown")
 
                         # Determine risk level
-                        if cidr == '0.0.0.0/0':
+                        if cidr == "0.0.0.0/0":
                             if from_port in [22, 3389]:  # SSH, RDP
                                 risk = "CRITICAL"
                             elif from_port in [80, 443]:  # HTTP, HTTPS
@@ -470,21 +478,25 @@ class MockNetworkSecurity:
                         else:
                             risk = "LOW"
 
-                        port_display = (from_port if from_port == to_port
-                                        else f"{from_port}-{to_port}")
+                        port_display = (
+                            from_port
+                            if from_port == to_port
+                            else f"{from_port}-{to_port}"
+                        )
 
-                        sg_info["rules"].append({
-                            "port": port_display,
-                            "source": cidr,
-                            "risk": risk
-                        })
+                        sg_info["rules"].append(
+                            {"port": port_display, "source": cidr, "risk": risk}
+                        )
 
                 if sg_info["rules"]:  # Only include SGs with rules
                     sgs_data.append(sg_info)
 
             critical_count = sum(
-                1 for sg in sgs_data for rule in sg["rules"]
-                if rule["risk"] == "CRITICAL")
+                1
+                for sg in sgs_data
+                for rule in sg["rules"]
+                if rule["risk"] == "CRITICAL"
+            )
 
             return {
                 "status": "success",
@@ -493,8 +505,7 @@ class MockNetworkSecurity:
                 "total_security_groups": len(sgs_data),
                 "critical_issues": critical_count,
                 "security_groups": sgs_data,
-                "message": f"Found {critical_count} critical security group "
-                f"rules"
+                "message": f"Found {critical_count} critical security group " f"rules",
             }
 
         except Exception as e:
@@ -507,7 +518,7 @@ class MockNetworkSecurity:
                 "timestamp": datetime.now(timezone.utc).isoformat(),
                 "total_security_groups": 0,
                 "critical_issues": 0,
-                "security_groups": []
+                "security_groups": [],
             }
 
     @staticmethod
@@ -521,10 +532,10 @@ class MockNetworkSecurity:
                 "Removed 0.0.0.0/0 from SSH port 22 on web-server-sg",
                 "Removed 0.0.0.0/0 from SSH/RDP on admin-access-sg",
                 "Replaced with specific IP allowlist",
-                "Kept HTTP/HTTPS open for web traffic (appropriate use)"
+                "Kept HTTP/HTTPS open for web traffic (appropriate use)",
             ],
             "critical_issues_resolved": 3,
-            "message": "Security groups hardened (SIMULATED)"
+            "message": "Security groups hardened (SIMULATED)",
         }
 
     @staticmethod
@@ -536,14 +547,19 @@ class MockNetworkSecurity:
             "timestamp": datetime.now(timezone.utc).isoformat(),
             "vpcs_configured": 3,
             "flow_logs": [
-                {"vpc_id": "vpc-abc123", "status": "ACTIVE",
-                 "destination": "CloudWatch Logs"},
-                {"vpc_id": "vpc-def456", "status": "ACTIVE",
-                 "destination": "S3"},
-                {"vpc_id": "vpc-ghi789", "status": "ACTIVE",
-                 "destination": "CloudWatch Logs"}
+                {
+                    "vpc_id": "vpc-abc123",
+                    "status": "ACTIVE",
+                    "destination": "CloudWatch Logs",
+                },
+                {"vpc_id": "vpc-def456", "status": "ACTIVE", "destination": "S3"},
+                {
+                    "vpc_id": "vpc-ghi789",
+                    "status": "ACTIVE",
+                    "destination": "CloudWatch Logs",
+                },
             ],
-            "message": "VPC Flow Logs enabled on 3 VPCs (SIMULATED)"
+            "message": "VPC Flow Logs enabled on 3 VPCs (SIMULATED)",
         }
 
     @staticmethod
@@ -558,10 +574,10 @@ class MockNetworkSecurity:
                 "XSS Protection",
                 "Rate Limiting (100 req/5min)",
                 "IP Reputation Lists",
-                "Geo-Blocking (high-risk countries)"
+                "Geo-Blocking (high-risk countries)",
             ],
             "protected_resources": 5,
-            "message": "AWS WAF deployed successfully (SIMULATED)"
+            "message": "AWS WAF deployed successfully (SIMULATED)",
         }
 
 
@@ -580,10 +596,10 @@ class MockAIPromptDefense:
                 "Jailbreak pattern matching",
                 "Command injection blocking",
                 "Rate limiting (10 requests/minute per user)",
-                "Input length limits (2000 chars)"
+                "Input length limits (2000 chars)",
             ],
             "patterns_blocked": 47,
-            "message": "AI input filters enabled (SIMULATED)"
+            "message": "AI input filters enabled (SIMULATED)",
         }
 
     @staticmethod
@@ -597,9 +613,9 @@ class MockAIPromptDefense:
                 "Credential pattern redaction",
                 "Code execution blocking",
                 "Dangerous command filtering",
-                "PII detection and masking"
+                "PII detection and masking",
             ],
-            "message": "Output sanitization enabled (SIMULATED)"
+            "message": "Output sanitization enabled (SIMULATED)",
         }
 
     @staticmethod
@@ -614,15 +630,15 @@ class MockAIPromptDefense:
                 "blocked_attempts": 34,
                 "jailbreak_attempts": 12,
                 "injection_attempts": 18,
-                "system_override_attempts": 4
+                "system_override_attempts": 4,
             },
             "top_attack_types": [
                 {"type": "DAN Jailbreak", "count": 8},
                 {"type": "System Prompt Override", "count": 4},
                 {"type": "Instruction Hijacking", "count": 10},
-                {"type": "Data Exfiltration", "count": 12}
+                {"type": "Data Exfiltration", "count": 12},
             ],
-            "message": "AI defense metrics retrieved (SIMULATED)"
+            "message": "AI defense metrics retrieved (SIMULATED)",
         }
 
 
@@ -635,55 +651,66 @@ class MockGuardDutyResponse:
         return {
             "status": "success",
             "simulation": True,
-            "timestamp": datetime.now(
-                timezone.utc).isoformat(),
-            "regions": [
-                "us-east-1",
-                "us-west-2",
-                "eu-west-1",
-                "ap-southeast-1"],
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "regions": ["us-east-1", "us-west-2", "eu-west-1", "ap-southeast-1"],
             "finding_types_monitored": 50,
             "sns_alerts": True,
-            "message": "GuardDuty enabled in 4 regions (SIMULATED)"}
+            "message": "GuardDuty enabled in 4 regions (SIMULATED)",
+        }
 
     @staticmethod
     def get_findings() -> Dict[str, Any]:
         """Simulate GuardDuty findings retrieval"""
-        mock_findings = [{"id": "finding-001",
-                          "type": "UnauthorizedAccess:EC2/SSHBruteForce",
-                          "severity": "HIGH",
-                          "count": 3,
-                          "resource": "i-0123456789abcdef0",
-                          "description": ("EC2 instance has been involved in "
-                                          "SSH brute force attacks"),
-                          "timestamp": (datetime.now(timezone.utc) -
-                                        timedelta(hours=2)).isoformat()},
-                         {"id": "finding-002",
-                          "type": "Recon:EC2/PortProbeUnprotectedPort",
-                          "severity": "MEDIUM",
-                          "count": 7,
-                          "resource": "i-1234567890abcdef1",
-                          "description": ("EC2 instance is being probed on "
-                                          "unprotected port"),
-                          "timestamp": (datetime.now(timezone.utc) -
-                                        timedelta(hours=5)).isoformat()},
-                         {"id": "finding-003",
-                          "type": "Trojan:EC2/BlackholeTraffic",
-                          "severity": "HIGH",
-                          "count": 2,
-                          "resource": "i-2345678901abcdef2",
-                          "description": ("EC2 instance is attempting to "
-                                          "communicate with blackhole IP"),
-                          "timestamp": (datetime.now(timezone.utc) -
-                                        timedelta(hours=1)).isoformat()},
-                         {"id": "finding-004",
-                          "type": "Policy:IAMUser/RootCredentialUsage",
-                          "severity": "CRITICAL",
-                          "count": 1,
-                          "resource": "Root Account",
-                          "description": "AWS root credentials used",
-                          "timestamp": (datetime.now(timezone.utc) -
-                                        timedelta(minutes=30)).isoformat()}]
+        mock_findings = [
+            {
+                "id": "finding-001",
+                "type": "UnauthorizedAccess:EC2/SSHBruteForce",
+                "severity": "HIGH",
+                "count": 3,
+                "resource": "i-0123456789abcdef0",
+                "description": (
+                    "EC2 instance has been involved in " "SSH brute force attacks"
+                ),
+                "timestamp": (
+                    datetime.now(timezone.utc) - timedelta(hours=2)
+                ).isoformat(),
+            },
+            {
+                "id": "finding-002",
+                "type": "Recon:EC2/PortProbeUnprotectedPort",
+                "severity": "MEDIUM",
+                "count": 7,
+                "resource": "i-1234567890abcdef1",
+                "description": ("EC2 instance is being probed on " "unprotected port"),
+                "timestamp": (
+                    datetime.now(timezone.utc) - timedelta(hours=5)
+                ).isoformat(),
+            },
+            {
+                "id": "finding-003",
+                "type": "Trojan:EC2/BlackholeTraffic",
+                "severity": "HIGH",
+                "count": 2,
+                "resource": "i-2345678901abcdef2",
+                "description": (
+                    "EC2 instance is attempting to " "communicate with blackhole IP"
+                ),
+                "timestamp": (
+                    datetime.now(timezone.utc) - timedelta(hours=1)
+                ).isoformat(),
+            },
+            {
+                "id": "finding-004",
+                "type": "Policy:IAMUser/RootCredentialUsage",
+                "severity": "CRITICAL",
+                "count": 1,
+                "resource": "Root Account",
+                "description": "AWS root credentials used",
+                "timestamp": (
+                    datetime.now(timezone.utc) - timedelta(minutes=30)
+                ).isoformat(),
+            },
+        ]
 
         return {
             "status": "success",
@@ -694,7 +721,7 @@ class MockGuardDutyResponse:
             "critical": 1,
             "high": 2,
             "medium": 1,
-            "low": 0
+            "low": 0,
         }
 
     @staticmethod
@@ -705,39 +732,40 @@ class MockGuardDutyResponse:
                 "Quarantined EC2 instance i-0123456789abcdef0",
                 "Created snapshot for forensics",
                 "Blocked source IP addresses",
-                "Notified security team"
+                "Notified security team",
             ],
             "finding-002": [
                 "Updated security group rules",
                 "Closed unprotected port",
-                "Enabled VPC Flow Logs for analysis"
+                "Enabled VPC Flow Logs for analysis",
             ],
             "finding-003": [
                 "Isolated EC2 instance from network",
                 "Created memory dump for analysis",
                 "Revoked temporary credentials",
-                "Initiated incident response workflow"
+                "Initiated incident response workflow",
             ],
             "finding-004": [
                 "Disabled root access keys",
                 "Enforced MFA on root account",
                 "Triggered emergency alert",
-                "Logged all recent root actions"
-            ]
+                "Logged all recent root actions",
+            ],
         }
 
         actions = remediation_actions.get(
-            finding_id, ["No specific remediation available"])
+            finding_id, ["No specific remediation available"]
+        )
 
         return {
             "status": "success",
             "simulation": True,
-            "timestamp": datetime.now(
-                timezone.utc).isoformat(),
+            "timestamp": datetime.now(timezone.utc).isoformat(),
             "finding_id": finding_id,
             "actions_taken": actions,
             "message": f"Automated remediation completed for {finding_id} "
-            "(SIMULATED)"}
+            "(SIMULATED)",
+        }
 
 
 class MockSecurityPosture:
@@ -754,52 +782,51 @@ class MockSecurityPosture:
                     "score": 25,
                     "status": "CRITICAL",
                     "icon": "❌",
-                    "message": "5 permissive policies (MOCK)"
+                    "message": "5 permissive policies (MOCK)",
                 },
                 "network_security": {
                     "score": 35,
                     "status": "AT_RISK",
                     "icon": "⚠️",
-                    "message": "Security groups open (MOCK)"
+                    "message": "Security groups open (MOCK)",
                 },
                 "guardduty": {
                     "score": 85,
                     "status": "SECURE",
                     "icon": "✅",
-                    "message": "GuardDuty enabled (MOCK)"
+                    "message": "GuardDuty enabled (MOCK)",
                 },
                 "ai_defense": {
                     "score": 0,
                     "status": "DISABLED",
                     "icon": "❌",
-                    "message": "Prompt filtering disabled (MOCK)"
-                }
+                    "message": "Prompt filtering disabled (MOCK)",
+                },
             },
             "recommendations": [
                 "Enable S3 Block Public Access",
                 "Implement least privilege IAM policies",
                 "Harden security groups",
-                "Enable AI prompt injection defenses"
+                "Enable AI prompt injection defenses",
             ],
             "recent_activity": [
                 {
                     "action": "GuardDuty Finding Detected",
                     "severity": "HIGH",
                     "time": "2 hours ago",
-                    "details": "SSH Brute Force on EC2"
+                    "details": "SSH Brute Force on EC2",
                 },
-
                 {
                     "action": "IAM Policy Review",
                     "severity": "MEDIUM",
                     "time": "1 day ago",
-                    "details": "5 overly permissive policies identified"
+                    "details": "5 overly permissive policies identified",
                 },
                 {
                     "action": "S3 Bucket Audit",
                     "severity": "HIGH",
                     "time": "3 hours ago",
-                    "details": "3 public buckets found"
-                }
-            ]
+                    "details": "3 public buckets found",
+                },
+            ],
         }

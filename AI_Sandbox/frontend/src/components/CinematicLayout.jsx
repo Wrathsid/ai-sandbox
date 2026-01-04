@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import FocusButton from './FocusButton';
-import '../cyberpunk.css';
+import '../cyberpunk_theme.css';
 
 const CinematicLayout = ({ leftPanel, centerPanel, rightPanel, bottomPanel, children }) => {
     const [focusMode, setFocusMode] = useState(false);

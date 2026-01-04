@@ -55,7 +55,9 @@ class MockStorage:
 
 # AWS S3 configuration
 AWS_REGION = os.getenv("AWS_REGION", "ap-southeast-1")
-S3_BUCKET_NAME = os.getenv("S3_BUCKET_NAME", "dev-ai-sandbox-artifacts-674171865029-ap-southeast-1")
+S3_BUCKET_NAME = os.getenv(
+    "S3_BUCKET_NAME", "dev-ai-sandbox-artifacts-674171865029-ap-southeast-1"
+)
 LOGS_BUCKET = os.getenv("S3_LOGS_BUCKET", f"{S3_BUCKET_NAME}")
 UPLOADS_BUCKET = os.getenv("S3_UPLOADS_BUCKET", f"{S3_BUCKET_NAME}/uploads")
 OUTPUTS_BUCKET = os.getenv("S3_OUTPUTS_BUCKET", f"{S3_BUCKET_NAME}/outputs")
@@ -67,9 +69,11 @@ class StorageClient:
     def __init__(self):
         try:
             # Initialize S3 client
-            self.s3_client = boto3.client('s3', region_name=AWS_REGION)
+            self.s3_client = boto3.client("s3", region_name=AWS_REGION)
             self.bucket_name = S3_BUCKET_NAME
-            logger.info(f"AWS S3 Storage client initialized with bucket: {self.bucket_name}")
+            logger.info(
+                f"AWS S3 Storage client initialized with bucket: {self.bucket_name}"
+            )
 
         except Exception as e:
             logger.warning(f"Failed to initialize S3 Storage client: {e}")
@@ -102,8 +106,8 @@ class StorageClient:
             self.s3_client.put_object(
                 Bucket=self.bucket_name,
                 Key=file_path,
-                Body=content.encode('utf-8'),
-                ContentType='text/plain'
+                Body=content.encode("utf-8"),
+                ContentType="text/plain",
             )
 
             logger.info(f"Uploaded log for job {job_id} to {file_path}")
@@ -128,31 +132,35 @@ class StorageClient:
             if not file_path:
                 # List files for this job and get the latest
                 response = self.s3_client.list_objects_v2(
-                    Bucket=self.bucket_name,
-                    Prefix=f"logs/{job_id}/"
+                    Bucket=self.bucket_name, Prefix=f"logs/{job_id}/"
                 )
 
-                if 'Contents' not in response or not response['Contents']:
+                if "Contents" not in response or not response["Contents"]:
                     logger.warning(f"No logs found for job {job_id}")
                     return None
 
                 # Get the most recent log file
-                latest_file = sorted(response['Contents'], key=lambda f: f['LastModified'], reverse=True)[0]
-                file_path = latest_file['Key']
+                latest_file = sorted(
+                    response["Contents"], key=lambda f: f["LastModified"], reverse=True
+                )[0]
+                file_path = latest_file["Key"]
 
             # Download the log file
-            response = self.s3_client.get_object(
-                Bucket=self.bucket_name,
-                Key=file_path
-            )
+            response = self.s3_client.get_object(Bucket=self.bucket_name, Key=file_path)
 
-            return response['Body'].read().decode('utf-8')
+            return response["Body"].read().decode("utf-8")
 
         except Exception as e:
             logger.error(f"Failed to retrieve log for job {job_id}: {e}")
             return None
 
-    def upload_file(self, bucket: str, file_path: str, content: bytes, content_type: str = "application/octet-stream") -> str:
+    def upload_file(
+        self,
+        bucket: str,
+        file_path: str,
+        content: bytes,
+        content_type: str = "application/octet-stream",
+    ) -> str:
         """
         Upload a file to S3
 
@@ -170,14 +178,16 @@ class StorageClient:
                 Bucket=self.bucket_name,
                 Key=file_path,
                 Body=content,
-                ContentType=content_type
+                ContentType=content_type,
             )
 
             logger.info(f"Uploaded file to {self.bucket_name}/{file_path}")
             return file_path
 
         except Exception as e:
-            logger.error(f"Failed to upload file to {self.bucket_name}/{file_path}: {e}")
+            logger.error(
+                f"Failed to upload file to {self.bucket_name}/{file_path}: {e}"
+            )
             raise
 
     def download_file(self, bucket: str, file_path: str) -> Optional[bytes]:
@@ -192,15 +202,14 @@ class StorageClient:
             File content as bytes
         """
         try:
-            response = self.s3_client.get_object(
-                Bucket=self.bucket_name,
-                Key=file_path
-            )
+            response = self.s3_client.get_object(Bucket=self.bucket_name, Key=file_path)
             logger.info(f"Downloaded file from {self.bucket_name}/{file_path}")
-            return response['Body'].read()
+            return response["Body"].read()
 
         except Exception as e:
-            logger.error(f"Failed to download file from {self.bucket_name}/{file_path}: {e}")
+            logger.error(
+                f"Failed to download file from {self.bucket_name}/{file_path}: {e}"
+            )
             return None
 
     def list_files(self, bucket: str, prefix: str = "") -> list:
@@ -216,18 +225,19 @@ class StorageClient:
         """
         try:
             response = self.s3_client.list_objects_v2(
-                Bucket=self.bucket_name,
-                Prefix=prefix
+                Bucket=self.bucket_name, Prefix=prefix
             )
 
             files = []
-            if 'Contents' in response:
-                for obj in response['Contents']:
-                    files.append({
-                        'name': obj['Key'],
-                        'size': obj['Size'],
-                        'last_modified': obj['LastModified'].isoformat()
-                    })
+            if "Contents" in response:
+                for obj in response["Contents"]:
+                    files.append(
+                        {
+                            "name": obj["Key"],
+                            "size": obj["Size"],
+                            "last_modified": obj["LastModified"].isoformat(),
+                        }
+                    )
 
             return files
 
@@ -247,10 +257,7 @@ class StorageClient:
             Success status
         """
         try:
-            self.s3_client.delete_object(
-                Bucket=self.bucket_name,
-                Key=file_path
-            )
+            self.s3_client.delete_object(Bucket=self.bucket_name, Key=file_path)
             logger.info(f"Deleted file {self.bucket_name}/{file_path}")
             return True
 
@@ -270,14 +277,20 @@ class StorageClient:
             Public URL or None
         """
         try:
-            url = f"https://{self.bucket_name}.s3.{AWS_REGION}.amazonaws.com/{file_path}"
+            url = (
+                f"https://{self.bucket_name}.s3.{AWS_REGION}.amazonaws.com/{file_path}"
+            )
             return url
 
         except Exception as e:
-            logger.error(f"Failed to get public URL for {self.bucket_name}/{file_path}: {e}")
+            logger.error(
+                f"Failed to get public URL for {self.bucket_name}/{file_path}: {e}"
+            )
             return None
 
-    def create_signed_url(self, bucket: str, file_path: str, expires_in: int = 3600) -> Optional[str]:
+    def create_signed_url(
+        self, bucket: str, file_path: str, expires_in: int = 3600
+    ) -> Optional[str]:
         """
         Create a signed URL for temporary access to a private file
 
@@ -291,14 +304,16 @@ class StorageClient:
         """
         try:
             url = self.s3_client.generate_presigned_url(
-                'get_object',
-                Params={'Bucket': self.bucket_name, 'Key': file_path},
-                ExpiresIn=expires_in
+                "get_object",
+                Params={"Bucket": self.bucket_name, "Key": file_path},
+                ExpiresIn=expires_in,
             )
             return url
 
         except Exception as e:
-            logger.error(f"Failed to create signed URL for {self.bucket_name}/{file_path}: {e}")
+            logger.error(
+                f"Failed to create signed URL for {self.bucket_name}/{file_path}: {e}"
+            )
             return None
 
 
