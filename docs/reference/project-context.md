@@ -40,38 +40,38 @@ flowchart TD
 
     User[User]:::user
 
-    subgraph AWS_Cloud ["☁️ AWS Cloud (Region ap-southeast-1)"]
+    subgraph AWS_Cloud ["☁️ AWS Cloud - Region ap-southeast-1"]
         direction TB
         
-        subgraph VPC ["🔒 VPC (172.31.0.0/16)"]
+        subgraph VPC ["🔒 VPC - 172.31.0.0/16"]
             
             subgraph Public_Subnet ["Public Subnet"]
-                IGW[Internet Gateway]:::aws
-                NAT[NAT Gateway]:::aws
-                WAF[AWS WAF]:::aws
-                ALB[Application Load Balancer]:::aws
+                IGW["Internet Gateway"]:::aws
+                NAT["NAT Gateway"]:::aws
+                WAF["AWS WAF"]:::aws
+                ALB["Application Load Balancer"]:::aws
             end
             
-            subgraph Private_Subnet ["Private Subnet (EKS & Apps)"]
+            subgraph Private_Subnet ["Private Subnet - EKS & Apps"]
                 subgraph EKS_Cluster ["📦 EKS Cluster"]
-                    Frontend[Frontend React+NGINX]:::aws
-                    Backend[Backend Flask+Gunicorn:5000]:::aws
-                    Workers[Attack Engine Workers]:::aws
-                    TargetApp[Target Web App]:::aws
+                    Frontend["Frontend React+NGINX"]:::aws
+                    Backend["Backend Flask+Gunicorn:5000"]:::aws
+                    Workers["Attack Engine Workers"]:::aws
+                    TargetApp["Target Web App"]:::aws
                 end
             end
 
             subgraph Data_Subnet ["Database Subnet"]
-                RDS[(RDS PostgreSQL:5432)]:::db
+                RDS[("RDS PostgreSQL:5432")]:::db
             end
         end
 
-        CloudFront[CloudFront CDN]:::aws
-        S3_Artifacts[S3 Artifacts / Logs]:::s3
-        GuardDuty[GuardDuty / Monitoring]:::aws
+        CloudFront["CloudFront CDN"]:::aws
+        S3_Artifacts["S3 Artifacts / Logs"]:::s3
+        GuardDuty["GuardDuty / Monitoring"]:::aws
     end
 
-    Ext_AI[External AI API (Groq / LLM)]:::ext
+    Ext_AI["External AI API - Groq LLM"]:::ext
 
     %% Traffic Flow Logic
     User --> CloudFront
