@@ -1,83 +1,42 @@
-# Pull Request
+## 📋 Pull Request Description
+<!-- Provide a clear description of the changes -->
 
-## 📋 Description
+## 🔗 Related Issue
+<!-- Link to the issue this PR addresses, e.g., "Closes #123" -->
 
-Briefly describe what this PR does and why.
+## 🛠️ Type of Change
+<!-- Check all that apply -->
+- [ ] 🐛 Bug fix (non-breaking change that fixes an issue)
+- [ ] ✨ New feature (non-breaking change that adds functionality)
+- [ ] 💥 Breaking change (fix or feature that would cause existing functionality to not work as expected)
+- [ ] 📝 Documentation update
+- [ ] 🎨 Code style/formatting update
+- [ ] ♻️ Refactoring (no functional changes)
+- [ ] 🔧 Configuration change
+- [ ] ✅ Test updates
 
-Fixes #(issue number)
+## ✅ Testing Checklist
+- [ ] Tested locally
+- [ ] Added/updated unit tests
+- [ ] All tests pass (`pytest` for backend, `npm test` for frontend)
+- [ ] Tested in Docker container
+- [ ] Tested deployment to AWS (if applicable)
 
-## 🎯 Type of Change
+## 🔒 Security Checklist
+- [ ] No sensitive data (credentials, API keys, passwords) in code
+- [ ] No hardcoded secrets or configuration
+- [ ] Updated `.gitignore` if needed
+- [ ] Followed security best practices
+- [ ] No new security vulnerabilities introduced
 
-- [ ] Bug fix (non-breaking change which fixes an issue)
-- [ ] New feature (non-breaking change which adds functionality)
-- [ ] Breaking change (fix or feature that would cause existing functionality to not work as expected)
-- [ ] Documentation update
-- [ ] Code refactoring
-- [ ] Security fix
-- [ ] Performance improvement
+## 📚 Documentation
+- [ ] Updated README.md (if applicable)
+- [ ] Updated relevant documentation in docs/
+- [ ] Added code comments for complex logic
+- [ ] Updated API documentation (if applicable)
 
-## 🧪 Testing
-
-Describe the tests you ran to verify your changes:
-
-- [ ] Tested locally with Docker Compose
-- [ ] Tested in Kubernetes environment
-- [ ] Ran unit tests (`pytest`)
-- [ ] Manually tested in browser
-- [ ] Tested AWS deployment
-- [ ] Other: ___________
-
-## ✅ Checklist
-
-**Code Quality:**
-- [ ] My code follows the project's style guidelines
-- [ ] I have performed a self-review of my code
-- [ ] I have commented my code, particularly in hard-to-understand areas
-- [ ] My changes generate no new warnings or errors
-
-**Security:**
-- [ ] No real credentials, API keys, or secrets are committed
-- [ ] Sensitive values use placeholders (e.g., `<YOUR_API_KEY>`)
-- [ ] `.env.example` updated if new environment variables added
-- [ ] No AWS account IDs or ARNs hardcoded
-
-**Documentation:**
-- [ ] I have updated the documentation accordingly
-- [ ] I have updated README.md if needed
-- [ ] Code comments are clear and helpful
-
-**Testing:**
-- [ ] I have added tests that prove my fix/feature works
-- [ ] New and existing tests pass locally
-- [ ] I have tested in both Attack and Defense modes (if applicable)
-
-**Git:**
-- [ ] My commit messages are clear and descriptive
-- [ ] This PR focuses on a single feature/fix (not multiple unrelated changes)
-- [ ] I have rebased/merged from main to resolve conflicts
-
-## 📸 Screenshots (if applicable)
-
-Add screenshots to show UI changes or new features.
-
-## 🔗 Related Issues
-
-Link any related issues or PRs:
-- Closes #___
-- Related to #___
-- Depends on #___
+## 🖼️ Screenshots (if applicable)
+<!-- Add screenshots for UI changes -->
 
 ## 📝 Additional Notes
-
-Any additional information reviewers should know:
-- Breaking changes and migration steps
-- Performance implications
-- Security considerations
-- Future improvements
-
-## 🎓 Educational Value (for new modules)
-
-If adding a new security scanner module, describe:
-- What vulnerability it demonstrates
-- What learners will understand from it
-- Example attack scenarios it covers
+<!-- Any additional information reviewers should know -->

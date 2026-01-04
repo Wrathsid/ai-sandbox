@@ -1,0 +1,30 @@
+# Code Owners - Automatic Reviewer Assignment
+# Lines starting with '#' are comments
+# Each line is a file pattern followed by one or more owners
+
+# Default owner for everything in the repo
+* @Wrathsid
+
+# Documentation
+*.md @Wrathsid
+/docs/ @Wrathsid
+
+# Security-sensitive files
+/SECURITY.md @Wrathsid
+/.github/ @Wrathsid
+/config/ @Wrathsid
+
+# Backend code
+/AI_Sandbox/backend/ @Wrathsid
+/AI_Sandbox/backend/attack_modules/ @Wrathsid
+/AI_Sandbox/backend/tests/ @Wrathsid
+
+# Frontend code
+/AI_Sandbox/frontend/ @Wrathsid
+
+# Infrastructure
+/AI_Sandbox/k8s/ @Wrathsid
+docker-compose.yml @Wrathsid
+
+# Deployment scripts
+/scripts/ @Wrathsid
