@@ -1,380 +1,225 @@
-# AI Cloud Security Sandbox
+# AI Sandbox – Vulnerable Code Execution Lab (AWS)
 
-> **Educational cybersecurity platform for exploring cloud vulnerabilities in a controlled AWS environment with AI-powered security analysis**
+🟢 **Project Status: Documentation & Infrastructure Complete (Maintenance Mode)**
 
-[![AWS](https://img.shields.io/badge/AWS-EKS%20%7C%20RDS%20%7C%20S3-orange)](https://aws.amazon.com)
-[![Python](https://img.shields.io/badge/Python-3.11-blue)](https://www.python.org)
-[![React](https://img.shields.io/badge/React-18-61DAFB)](https://reactjs.org)
-[![License](https://img.shields.io/badge/License-Educational-green)](LICENSE)
+![AWS](https://img.shields.io/badge/AWS-EKS-orange)
+![Docker](https://img.shields.io/badge/Docker-Containers-blue)
+![Security](https://img.shields.io/badge/Purpose-Educational%20Security-red)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
+**The AI Cloud Security Sandbox is a hands-on cybersecurity lab that simulates real-world cloud security failures inside a controlled AWS environment. It enables learners to safely explore offensive and defensive security techniques, infrastructure misconfigurations, and vulnerability analysis using containerized workloads and AI-assisted explanations.**
 
 ---
 
-## 📖 Project Overview
+## 🚀 Start Here (Recommended Reading Order)
 
-The **AI Cloud Security Sandbox** is a comprehensive cybersecurity learning platform that combines real-world vulnerability testing with AI-powered insights. This project demonstrates the deployment of a containerized security scanner on AWS infrastructure while maintaining educational safety controls.
+If this is your first time here, follow this order to build your lab:
 
-### Problem Statement
+1.  **Quick Setup** → [`docs/setup/quick-install.md`](docs/setup/quick-install.md)
+2.  **Full AWS Deployment** → [`docs/setup/deployment-guide.md`](docs/setup/deployment-guide.md)
+3.  **Architecture & Security Design** → [`docs/setup/security-setup.md`](docs/setup/security-setup.md)
+4.  **Hands-on Labs** → [`docs/labs/attack-scenarios.md`](docs/labs/attack-scenarios.md)
+5.  **Shutdown & Cost Safety** → [`docs/ops/shutdown-guide.md`](docs/ops/shutdown-guide.md)
 
-Security professionals need hands-on experience with:
-- Real vulnerability detection and exploitation techniques
-- Cloud infrastructure security assessment
-- Penetration testing methodologies
-- Security tool integration and automation
+> ⚠️ **Always read [Security & Safety Notes](docs/reference/security-considerations.md) before deploying.**
 
-### Solution
+---
 
-A full-stack application providing:
-- **Attack Mode**: Active security scanning (SQL injection, XSS, CSRF, SSRF, etc.)
-- **Defense Mode**: Passive security posture assessment
-- **AI Integration**: Natural language explanations of vulnerabilities
-- **Cloud-Native**: Fully containerized AWS deployment with Kubernetes orchestration
+## 🎯 Intended Audience
+
+*   **Cybersecurity Students** exploring cloud environments.
+*   **Cloud & DevSecOps Engineers** learning infrastructure defense.
+*   **Security Researchers** testing containment strategies.
+*   **Academic Learners** demonstrating practical skills (GATE/University).
+
+---
+
+## 🧐 Why This Exists
+
+Running untrusted code is inherently dangerous. **AI Sandbox** provides a deliberately misconfigured, isolated execution environment to help you understand:
+
+*   **Cloud Security Failures**: How misconfigurations lead to compromise.
+*   **Container Escapes**: Techniques used to break out of Docker/K8s environments.
+*   **IAM Risks**: The dangers of over-privileged roles in AWS.
+*   **Infrastructure Misconfigurations**: Network exposure and metadata service abuse.
+
+> ⚖️ **Design Decision Note**
+> Some tools (e.g., Nmap, Nikto, DPI) are intentionally disabled or restricted to avoid misleading results in containerized environments and to prioritize educational signal over noise.
+
+---
+
+## ⚠️ Safety & Ethical Notice
+
+**This project is designed strictly for:**
+*   Educational purposes
+*   Security research
+*   Isolated lab environments
+
+🚫 **DO NOT** deploy in production accounts with real user data.
+🚫 **DO NOT** execute real malware without strict isolation precautions.
+🚫 **USE ONLY** disposable or sandbox AWS accounts.
+
+_The authors are not responsible for misuse or damage caused by this software._
+📌 **Detailed security policies, disclosure process, and credential handling are documented in [`SECURITY.md`](SECURITY.md).**
 
 ---
 
 ## ✨ Key Features
 
-### Security Scanner
-- **20+ Attack Modules**: SQLi, XSS, CSRF, SSRF, JWT analysis, CORS testing, and more
-- **Dual Modes**: Attack (active exploitation) and Defense (passive analysis)
-- **Intensity Levels**: Passive, Active, Aggressive scanning profiles
-- **Real-Time Results**: Live vulnerability findings with proof-of-concept data
-
-### AI-Powered Analysis
-- **Natural Language Queries**: Ask questions about security findings
-- **Infrastructure Awareness**: Context-aware responses using architecture documentation
-- **Vulnerability Explanations**: AI-generated remediation guidance
-
-### Cloud Infrastructure
-- **AWS EKS**: Kubernetes cluster for container orchestration
-- **RDS PostgreSQL**: Managed database for persistent storage
-- **S3 Storage**: Artifact and log storage
-- **ECR**: Private Docker registry
-- **Application Load Balancer**: External traffic management
-- **CloudTrail**: Comprehensive API audit logging
-- **GuardDuty**: AI-powered threat detection and security monitoring
-
-### Developer Features
-- **CI/CD Pipeline**: GitHub Actions for automated deployment
-- **Docker Multi-Stage Builds**: Optimized container images
-- **Health Monitoring**: Kubernetes health checks and readiness probes
-- **Logging**: Centralized logging with FluentBit
+*   **Isolated Execution Engine**: Run untrusted scripts safely using ephemeral Docker containers managed by AWS EKS.
+*   **Real-World Cloud Architecture**: Built on AWS with EKS, VPCs, and API Gateway – not just a local simulation.
+*   **Intentional Vulnerabilities**:
+    *   **Cloud Misconfigurations**: Over-permissive IAM roles, open Security Groups.
+    *   **Application flaws**: SQLi, XSS, SSRF implementation for Red Team practice.
+*   **Blue Team Defense Mode**: Real-time vulnerability assessment and posture scoring (Simulated Defense).
+*   **Gamified Labs**: Toggle-based vulnerability levels (Low, Medium, High) to practice different attack vectors.
+*   **AI-Powered Analysis**: Integrated Groq LLM to analyze security findings and suggest remediation.
+*   **Comprehensive Dashboard**: React-based UI for visualizing attack paths, viewing logs, and managing scans.
 
 ---
 
-## 🏗️ Architecture Overview
+## 📚 Documentation Hub
+
+Everything you need to build, break, and fix.
+
+| Section | Description | Key Links |
+| :--- | :--- | :--- |
+| **🚀 Setup & Deploy** | Installation, AWS config, and teardown. | [Quick Install](docs/setup/quick-install.md)<br>[Full Deployment Guide](docs/setup/deployment-guide.md)<br>[Credential Removal](docs/setup/credential-removal.md) |
+| **🧪 Attack Labs** | Scenarios, prompts, and attacker tools. | [Lab Playbook](docs/labs/playbook.md)<br>[Attack Scenarios](docs/labs/attack-scenarios.md)<br>[Attack Prompts](docs/labs/attack-prompts.md) |
+| **🛠️ Operations** | Maintenance, shutdown, and troubleshooting. | [Manual Shutdown](docs/ops/manual-shutdown.md)<br>[Shutdown Verification](docs/ops/shutdown-verification.md) |
+| **📖 Reference** | Deep dives and developer context. | [Project Context](docs/reference/project-context.md)<br>[ChatGPT Guide](docs/reference/chatgpt-usage.md) |
+| **💼 Career** | Credits and portfolio materials. | [Project Description](docs/career/project-description.md) |
+
+---
+
+## 🏗 Architecture Overview
+
+The system allows users to submit scripts which are executed in isolated, monitored environments.
+
+```mermaid
+flowchart TD
+    %% Define classes for styling
+    classDef aws fill:#FF9900,stroke:#232F3E,color:white,font-weight:bold
+    classDef sub fill:#f2f2f2,stroke:#8c8c8c,stroke-dasharray: 5 5
+    classDef vpc fill:#E6F2F8,stroke:#232F3E,stroke-width:2px
+    classDef db fill:#3F51B5,stroke:#333,color:white
+    classDef s3 fill:#2E7D32,stroke:#333,color:white
+    classDef user fill:#607D8B,stroke:#333,color:white
+    classDef ext fill:#9E9E9E,stroke:#333,color:black
+
+    User[User]:::user
+
+    subgraph AWS_Cloud ["☁️ AWS Cloud (Region ap-southeast-1)"]
+        direction TB
+        
+        subgraph VPC ["🔒 VPC (172.31.0.0/16)"]
+            
+            subgraph Public_Subnet ["Public Subnet"]
+                IGW[Internet Gateway]:::aws
+                NAT[NAT Gateway]:::aws
+                WAF[AWS WAF]:::aws
+                ALB[Application Load Balancer]:::aws
+            end
+            
+            subgraph Private_Subnet ["Private Subnet (EKS & Apps)"]
+                subgraph EKS_Cluster ["📦 EKS Cluster"]
+                    Frontend[Frontend React+NGINX]:::aws
+                    Backend[Backend Flask+Gunicorn:5000]:::aws
+                    Workers[Attack Engine Workers]:::aws
+                    TargetApp[Target Web App]:::aws
+                end
+            end
+
+            subgraph Data_Subnet ["Database Subnet"]
+                RDS[(RDS PostgreSQL:5432)]:::db
+            end
+        end
+
+        CloudFront[CloudFront CDN]:::aws
+        S3_Artifacts[S3 Artifacts / Logs]:::s3
+        GuardDuty[GuardDuty / Monitoring]:::aws
+    end
+
+    Ext_AI[External AI API (Groq / LLM)]:::ext
+
+    %% Traffic Flow Logic
+    User --> CloudFront
+    CloudFront --> WAF
+    WAF --> ALB
+    
+    %% Color-coded Flows
+    ALB -- "Green: Frontend Assets" --> Frontend
+    ALB -- "Blue: API Traffic" --> Backend
+    
+    Frontend -.-> Backend
+    
+    Backend -- "Red: Attack Traffic" --> TargetApp
+    Workers -- "Red: Scan Traffic" --> TargetApp
+    
+    %% Persistence
+    Backend == "Black: Data Persistence" ==> RDS
+    
+    %% External Calls
+    Backend -.-> Ext_AI
+    Private_Subnet -.-> NAT
+    NAT -.-> IGW
+    
+    %% Monitoring & Logs
+    EKS_Cluster -. "Gray: Logs" .-> S3_Artifacts
+    VPC -. "Gray: Audit" .-> GuardDuty
+
+    %% Apply Link Styling (Index-based)
+    %% 0: User->CF, 1: CF->WAF, 2: WAF->ALB
+    %% 3: ALB->Frontend (Green), 4: ALB->Backend (Blue)
+    %% 5: Frontend->Backend
+    %% 6: Backend->TargetApp (Red), 7: Workers->TargetApp (Red)
+    %% 8: Backend->RDS (Black)
+    %% 9: Backend->ExtAI, 10: Private->NAT, 11: NAT->IGW
+    %% 12: EKS->S3 (Gray), 13: VPC->GuardDuty (Gray)
+
+    linkStyle 3 stroke:green,stroke-width:2px,color:green;
+    linkStyle 4 stroke:blue,stroke-width:2px,color:blue;
+    linkStyle 6 stroke:red,stroke-width:2px,color:red;
+    linkStyle 7 stroke:red,stroke-width:2px,color:red;
+    linkStyle 8 stroke:black,stroke-width:2px,color:black;
+    linkStyle 12 stroke:gray,stroke-width:2px,color:gray;
+    linkStyle 13 stroke:gray,stroke-width:2px,color:gray;
+```
+
+**Flow:**
+1.  **Submission**: User submits a script via the Web UI or API.
+2.  **Orchestration**: The backend schedules a Kubernetes Job for the script.
+3.  **Execution**: The script runs in a confined (but intentionally semi-porous) Docker container.
+4.  **Analysis**: Logs and network traffic are captured.
+5.  **Reporting**: Results are verified against expected vulnerabilities (Attack Mode) or defended against (Defense Mode).
+
+---
+
+## 📁 Repository Structure
 
 ```
-┌─────────────────────────────────────────────────────────────┐
-│                     AWS Cloud (EKS Cluster)                  │
-│                                                              │
-│  ┌──────────────┐         ┌──────────────┐                 │
-│  │   Frontend   │         │   Backend    │                 │
-│  │   (React)    │◄────────┤   (Flask)    │                 │
-│  │   NGINX      │         │   Gunicorn   │                 │
-│  └──────┬───────┘         └──────┬───────┘                 │
-│         │                         │                          │
-│         │   API Calls             │ SQL Queries             │
-│         ▼                         ▼                          │
-│  ┌──────────────────────────────────────┐                  │
-│  │    Application Load Balancer         │                  │
-│  └──────────────────────────────────────┘                  │
-│                                                              │
-└──────────────────┬───────────────────────┬──────────────────┘
-                   │                        │
-         ┌─────────▼────────┐    ┌─────────▼────────┐
-         │  RDS PostgreSQL  │    │    S3 Bucket     │
-         │  (Database)      │    │  (Artifacts)     │
-         └──────────────────┘    └──────────────────┘
+Cloud_demo_1/
+├── AI_Sandbox/          # Application Code (Frontend, Backend, K8s)
+├── docs/                # Documentation Hub (Setup, Labs, Ops)
+├── scripts/             # Utility Scripts
+└── deploy.sh            # One-click deployment script
 ```
 
-### Components
+---
 
-**Frontend Tier:**
-- React 18 with Tailwind CSS
-- NGINX web server (Alpine Linux)
-- Multi-stage Docker build for optimized size
+## 🔮 Future Roadmap
 
-**Backend Tier:**
-- Flask REST API with Gunicorn WSGI server
-- Security scanner engine with 20+ modules
-- AI client integration (Groq/Gemini)
-- Python 3.11 on Debian Slim
-
-**Data Tier:**
-- PostgreSQL database (AWS RDS)
-- S3 bucket for log storage and artifacts
-- Kubernetes ConfigMaps and Secrets
-
-**Orchestration:**
-- Kubernetes deployments and services
-- Health checks and liveness probes
-- Network policies and RBAC
+*   **Runtime Policy Enforcement**: Integration with OPA/Kyverno for active defense.
+*   **Visual Attack Graphs**: Dynamic visualization of lateral movement paths.
+*   **Automated Scoring**: CTF-style scoring system for completed labs.
+*   **Falco Integration**: Kernel-level threat detection for container escapes.
 
 ---
 
-## 🛠️ Technology Stack
+## ⚖️ License & Governance
 
-### Backend
-- **Language**: Python 3.11
-- **Framework**: Flask 3.0
-- **WSGI Server**: Gunicorn
-- **Database ORM**: SQLAlchemy
-- **HTTP Client**: Requests, urllib3
-- **AWS SDK**: Boto3
-- **AI APIs**: Groq (LLaMA 3.3), Google Gemini
+*   **License**: This project is licensed for **educational and research use only**. See [LICENSE](LICENSE) for details.
+*   **Security Policy**: [SECURITY.md](SECURITY.md) - How to report *real* vulnerabilities.
+*   **Contributing**: [CONTRIBUTING.md](CONTRIBUTING.md) - Join the project!
 
-### Frontend
-- **Framework**: React 18
-- **Styling**: Tailwind CSS 3
-- **Build Tool**: Create React App + Webpack
-- **HTTP Client**: Axios
-- **Web Server**: NGINX (Alpine)
-
-### Infrastructure
-- **Cloud Provider**: AWS
-- **Container Orchestration**: Kubernetes (EKS)
-- **Database**: PostgreSQL 14 (RDS)
-- **Storage**: S3
-- **Container Registry**: ECR
-- **Load Balancing**: Application Load Balancer
-- **IaC**: CloudFormation
-
-### DevOps
-- **CI/CD**: GitHub Actions
-- **Containerization**: Docker (multi-stage builds)
-- **Deployment**: kubectl, AWS CLI
-- **Monitoring**: CloudWatch, FluentBit
-
----
-
-## 🚀 Setup & Deployment
-
-### Prerequisites
-
-- **AWS Account** with appropriate permissions (EKS, RDS, S3, ECR)
-- **Docker Desktop** (for local builds)
-- **AWS CLI** v2 configured with credentials
-- **kubectl** configured for EKS cluster
-- **Node.js** 18+ (for frontend development)
-- **Python** 3.11+ (for backend development)
-
-### Local Development Setup
-
-1. **Clone the Repository**
-   ```bash
-   git clone https://github.com/<YOUR_USERNAME>/ai-sandbox.git
-   cd ai-sandbox/AI_Sandbox
-   ```
-
-2. **Configure Environment Variables**
-   ```bash
-   # Backend
-   cd backend
-   cp .env.example .env
-   # Edit .env with your API keys and database credentials
-   
-   # Frontend  
-   cd ../frontend
-   cp .env.example .env
-   # Edit .env with your backend API URL
-   ```
-
-3. **Install Dependencies**
-   ```bash
-   # Backend
-   cd backend
-   python -m venv venv
-   source venv/bin/activate  # On Windows: venv\Scripts\activate
-   pip install -r requirements.txt
-   
-   # Frontend
-   cd ../frontend
-   npm install
-   ```
-
-4. **Run Locally**
-   ```bash
-   # Backend (Terminal 1)
-   cd backend
-   python app.py
-   
-   # Frontend (Terminal 2)
-   cd frontend
-   npm start
-   ```
-
-### AWS Deployment
-
-> **Note**: Full deployment instructions are in [`COMPLETE_DEPLOYMENT_GUIDE.md`](COMPLETE_DEPLOYMENT_GUIDE.md)
-
-**Quick Deploy via CloudShell:**
-
-1. Upload code to AWS CloudShell
-2. Set environment variables:
-   ```bash
-   export AWS_REGION=<YOUR_REGION>
-   export ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
-   ```
-
-3. Build and push Docker images:
-   ```bash
-   # Login to ECR
-   aws ecr get-login-password --region $AWS_REGION | \
-     docker login --username AWS --password-stdin \
-     $ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com
-   
-   # Build & push (see COMPLETE_DEPLOYMENT_GUIDE.md for full script)
-   ```
-
-4. Deploy to EKS:
-   ```bash
-   kubectl apply -f k8s/
-   ```
-
-### Configuration Files
-
-**Important**: Never commit files with real credentials!
-
-- `k8s/config-secrets.yaml` - Template with placeholders for secrets
-- `backend/.env.example` - Example environment variables
-- See `.gitignore` for excluded sensitive files
-
----
-
-## ⚠️ Security & Safety Notes
-
-### **CRITICAL: Educational Use Only**
-
-This application **intentionally contains security vulnerabilities** for educational purposes:
-
-- **DO NOT** deploy to production environments
-- **DO NOT** use with real user data
-- **DO NOT** expose to untrusted networks
-- **DO NOT** deploy without proper AWS account isolation
-
-### Recommended Safe Usage
-
-✅ **Isolated AWS accounts** (separate from production)
-✅ **Local development environments** with Docker
-✅ **Controlled lab environments** with network segmentation
-✅ **Authorized penetration testing** only
-
-### Security Features
-
-- AI safety filters for prompt injection detection
-- Input sanitization to prevent credential leakage in logs
-- Kubernetes NetworkPolicies for pod isolation
-- RBAC controls for service account permissions
-
-### Responsible Disclosure
-
-This project is designed for:
-- Cybersecurity education and training
-- Authorized security research
-- Penetration testing skill development
-
-Always obtain proper authorization before testing against any system.
-
----
-
-## 🐛 Known Limitations
-
-### Current Limitations
-
-1. **False Positives**: Some scanners may report findings that require manual verification
-2. **Container Environment**: Port scanning disabled due to container network limitations
-3. **Performance**: Aggressive scans may trigger rate limiting on target services
-4. **Browser Compatibility**: Best viewed in modern Chrome/Firefox
-5. **AWS Costs**: Running infrastructure incurs AWS charges (see cost optimization guide)
-
-### Disabled Features
-
-- **Deep Packet Inspection**: Produces subjective findings
-- **API Fuzzing** (default off): High false positive rate
-- **Subdomain Enumeration**: Flags all discovered subdomains as issues
-- **Nikto/Nmap**: Removed due to simulated results in containerized environment
-
----
-
-## 🔮 Future Improvements
-
-### Planned Enhancements
-
-- [ ] Support for SAML/OAuth vulnerability testing
-- [ ] GraphQL security scanner module
-- [ ] Container escape detection
-- [ ] Kubernetes security posture assessment
-- [ ] WebSocket security testing
-- [ ] Report export (PDF/HTML)
-- [ ] Scan scheduling and automation
-- [ ] Multi-target scan comparison
-- [ ] Integration with OWASP ZAP/Burp Suite
-- [ ] Custom payload library management
-
-### Infrastructure Improvements
-
-- [ ] Terraform/CDK migration from CloudFormation
-- [ ] Multi-region deployment support
-- [ ] Cost optimization with Fargate Spot
-- [ ] Enhanced monitoring with Prometheus/Grafana
-- [ ] Automated backup and disaster recovery
-
----
-
-## 📚 Documentation
-
-### Project Documentation
-
-- **[Complete Deployment Guide](COMPLETE_DEPLOYMENT_GUIDE.md)** - Step-by-step AWS deployment
-- **[Security Architecture](AI_Sandbox/backend/SECURITY_ARCHITECTURE.md)** - Detailed architecture documentation
-- **[Attack Scenarios Guide](ATTACK_SCENARIOS_GUIDE.md)** - Security testing scenarios
-- **[Shutdown Guide](SHUTDOWN_GUIDE.md)** - Infrastructure shutdown procedures
-
-### Additional Resources
-
-- **API Documentation**: See `backend/README.md`
-- **Frontend Guide**: See `frontend/README.md`
-- **Kubernetes Manifests**: See `k8s/` directory
-
----
-
-## 🤝 Contributing
-
-This is an educational project. Contributions are welcome for:
-- Bug fixes and improvements
-- New security scanner modules
-- Documentation enhancements
-- Test coverage improvements
-
-Please ensure all contributions:
-- Do not include real credentials or secrets
-- Follow Python PEP 8 and JavaScript ES6 standards
-- Include appropriate tests
-- Update documentation as needed
-
----
-
-## 📄 License
-
-This project is for **educational purposes only**. See individual files for specific license information.
-
-### Disclaimer
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND. The authors and contributors are not responsible for any misuse of this software. Users are solely responsible for ensuring they have proper authorization before conducting any security testing.
-
----
-
-## 🙏 Acknowledgments
-
-- OWASP for security testing methodologies
-- AWS for cloud infrastructure platform
-- Groq for AI API access
-- Security research community for vulnerability research
-
----
-
-## 📧 Contact
-
-For questions about this educational project, please create an issue in the repository.
-
-**Please follow responsible disclosure practices.**
+Built with ❤️ for the cybersecurity community.

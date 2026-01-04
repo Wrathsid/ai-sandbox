@@ -57,6 +57,19 @@ aws_install.log
 build-log.txt
 *.log
 
+# Deployment Artifacts
+deployment.json
+deployment-final.json
+stack_outputs.json
+*.zip
+cloudshell-deploy-package/
+cloudshell-deploy.sh
+
+# Test Results and Lint Reports
+*_test_results.txt
+flake8_*.txt
+scan_results.json
+
 # Personal Notes
 *-personal.md
 FINAL_SETUP_STEPS.md
