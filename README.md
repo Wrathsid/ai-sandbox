@@ -6,8 +6,28 @@
 ![Docker](https://img.shields.io/badge/Docker-Containers-blue)
 ![Security](https://img.shields.io/badge/Purpose-Educational%20Security-red)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+![GitHub stars](https://img.shields.io/github/stars/Wrathsid/ai-sandbox?style=social)
+![GitHub forks](https://img.shields.io/github/forks/Wrathsid/ai-sandbox?style=social)
+![GitHub issues](https://img.shields.io/github/issues/Wrathsid/ai-sandbox)
+![GitHub last commit](https://img.shields.io/github/last-commit/Wrathsid/ai-sandbox)
+![Code size](https://img.shields.io/github/languages/code-size/Wrathsid/ai-sandbox)
 
 **The AI Cloud Security Sandbox is a hands-on cybersecurity lab that simulates real-world cloud security failures inside a controlled AWS environment. It enables learners to safely explore offensive and defensive security techniques, infrastructure misconfigurations, and vulnerability analysis using containerized workloads and AI-assisted explanations.**
+
+---
+
+## 📑 Table of Contents
+
+- [Start Here (Recommended Reading Order)](#-start-here-recommended-reading-order)
+- [Intended Audience](#-intended-audience)
+- [Why This Exists](#-why-this-exists)
+- [Safety & Ethical Notice](#%EF%B8%8F-safety--ethical-notice)
+- [Key Features](#-key-features)
+- [Documentation Hub](#-documentation-hub)
+- [Architecture Overview](#-architecture-overview)
+- [Repository Structure](#-repository-structure)
+- [Future Roadmap](#-future-roadmap)
+- [License & Governance](#%EF%B8%8F-license--governance)
 
 ---
 
@@ -15,11 +35,11 @@
 
 If this is your first time here, follow this order to build your lab:
 
-1.  **Quick Setup** → [`docs/setup/quick-install.md`](docs/setup/quick-install.md)
-2.  **Full AWS Deployment** → [`docs/setup/deployment-guide.md`](docs/setup/deployment-guide.md)
-3.  **Architecture & Security Design** → [`docs/setup/security-setup.md`](docs/setup/security-setup.md)
-4.  **Hands-on Labs** → [`docs/labs/attack-scenarios.md`](docs/labs/attack-scenarios.md)
-5.  **Shutdown & Cost Safety** → [`docs/ops/shutdown-guide.md`](docs/ops/shutdown-guide.md)
+1. **Quick Setup** → [`docs/setup/quick-install.md`](docs/setup/quick-install.md)
+2. **Full AWS Deployment** → [`docs/setup/deployment-guide.md`](docs/setup/deployment-guide.md)
+3. **Architecture & Security Design** → [`docs/setup/security-setup.md`](docs/setup/security-setup.md)
+4. **Hands-on Labs** → [`docs/labs/attack-scenarios.md`](docs/labs/attack-scenarios.md)
+5. **Shutdown & Cost Safety** → [`docs/ops/shutdown-guide.md`](docs/ops/shutdown-guide.md)
 
 > ⚠️ **Always read [Security & Safety Notes](docs/reference/security-considerations.md) before deploying.**
 
