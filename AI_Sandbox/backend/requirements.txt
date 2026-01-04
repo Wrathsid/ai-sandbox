@@ -6,7 +6,7 @@ gunicorn==21.2.0
 
 # Supabase
 supabase==2.8.1
-gotrue==2.8.1
+gotrue==2.12.4
 postgrest>=0.17.0,<0.18.0
 
 # AWS SDK
