@@ -6,7 +6,7 @@ All markdown files have been polished and are ready to send to ChatGPT. Here's w
 
 ### 🎯 Primary Context Document
 
-**`PROJECT_CONTEXT_FOR_CHATGPT.md`** ⭐ **START HERE**
+**`docs/guides/PROJECT_CONTEXT_FOR_CHATGPT.md`** ⭐ **START HERE**
 - **Purpose:** Complete end-to-end project context
 - **Use:** Send this FIRST to give ChatGPT full understanding of your project
 - **Contents:**
@@ -20,7 +20,7 @@ All markdown files have been polished and are ready to send to ChatGPT. Here's w
 
 ### 📋 Attack & Testing Documents
 
-**`ATTACK_PROMPTS.md`**
+**`docs/security/ATTACK_PROMPTS.md`**
 - **Purpose:** Ready-to-use attack prompts for API testing
 - **Use:** Copy prompts directly to test the sandbox
 - **Contents:**
@@ -30,7 +30,7 @@ All markdown files have been polished and are ready to send to ChatGPT. Here's w
   - Example cURL commands
   - Expected script outputs
 
-**`ATTACK_SCENARIOS_GUIDE.md`**
+**`docs/security/ATTACK_SCENARIOS_GUIDE.md`**
 - **Purpose:** Comprehensive attack scenarios and exploitation techniques
 - **Use:** Reference for multi-stage attack chains
 - **Contents:**
@@ -43,7 +43,7 @@ All markdown files have been polished and are ready to send to ChatGPT. Here's w
 
 ### 🚀 Infrastructure Management Documents
 
-**`COMPLETE_DEPLOYMENT_GUIDE.md`**
+**`docs/deployment/COMPLETE_DEPLOYMENT_GUIDE.md`**
 - **Purpose:** Step-by-step deployment from scratch
 - **Use:** When deploying or redeploying infrastructure
 - **Contents:**
@@ -54,7 +54,7 @@ All markdown files have been polished and are ready to send to ChatGPT. Here's w
   - Frontend S3 deployment
   - Verification steps
 
-**`SHUTDOWN_GUIDE.md`**
+**`docs/operation/SHUTDOWN_GUIDE.md`**
 - **Purpose:** Cost-saving shutdown procedures
 - **Use:** When shutting down infrastructure to save costs
 - **Contents:**
@@ -63,7 +63,7 @@ All markdown files have been polished and are ready to send to ChatGPT. Here's w
   - Restart instructions
   - What stays running
 
-**`MANUAL_SHUTDOWN_STARTUP.md`**
+**`docs/operation/MANUAL_SHUTDOWN_STARTUP.md`**
 - **Purpose:** Detailed manual commands for start/stop
 - **Use:** For precise control over infrastructure lifecycle
 - **Contents:**
@@ -74,7 +74,7 @@ All markdown files have been polished and are ready to send to ChatGPT. Here's w
 
 ### 📊 Reference Documents
 
-**`DEPLOYMENT_URLS.md`**
+**`docs/deployment/DEPLOYMENT_URLS.md`**
 - **Purpose:** Quick reference for all service URLs
 - **Use:** When you need to access services
 - **Contents:**
@@ -180,13 +180,13 @@ Help me troubleshoot using the deployment guide."
 
 All documents have been reviewed and are ready for ChatGPT:
 
-- ✅ **PROJECT_CONTEXT_FOR_CHATGPT.md** - Complete context document
-- ✅ **ATTACK_PROMPTS.md** - Ready-to-use attack prompts
-- ✅ **ATTACK_SCENARIOS_GUIDE.md** - Comprehensive attack scenarios
-- ✅ **COMPLETE_DEPLOYMENT_GUIDE.md** - Full deployment instructions
-- ✅ **SHUTDOWN_GUIDE.md** - Cost-saving shutdown procedures
-- ✅ **MANUAL_SHUTDOWN_STARTUP.md** - Manual start/stop commands
-- ✅ **DEPLOYMENT_URLS.md** - Service URLs reference
+- ✅ **docs/guides/PROJECT_CONTEXT_FOR_CHATGPT.md** - Complete context document
+- ✅ **docs/security/ATTACK_PROMPTS.md** - Ready-to-use attack prompts
+- ✅ **docs/security/ATTACK_SCENARIOS_GUIDE.md** - Comprehensive attack scenarios
+- ✅ **docs/deployment/COMPLETE_DEPLOYMENT_GUIDE.md** - Full deployment instructions
+- ✅ **docs/operation/SHUTDOWN_GUIDE.md** - Cost-saving shutdown procedures
+- ✅ **docs/operation/MANUAL_SHUTDOWN_STARTUP.md** - Manual start/stop commands
+- ✅ **docs/deployment/DEPLOYMENT_URLS.md** - Service URLs reference
 
 All documents include:
 - ✅ Context headers for ChatGPT

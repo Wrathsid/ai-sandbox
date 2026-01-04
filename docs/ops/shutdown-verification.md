@@ -132,7 +132,7 @@ aws ec2 describe-instances --region ap-southeast-1 --filters "Name=instance-stat
 
 Only low-cost storage resources (S3 and ECR) remain, which are necessary for future redeployment and cost approximately $2-3/month.
 
-**Ready for redeployment:** See `COMPLETE_DEPLOYMENT_GUIDE.md` for step-by-step instructions to redeploy everything.
+**Ready for redeployment:** See `../deployment/COMPLETE_DEPLOYMENT_GUIDE.md` for step-by-step instructions to redeploy everything.
 
 ---
 

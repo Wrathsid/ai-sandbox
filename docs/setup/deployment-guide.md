@@ -127,7 +127,7 @@ if ($LASTEXITCODE -eq 0) {
     # Update existing stack
     aws cloudformation update-stack `
       --stack-name dev-ai-sandbox `
-      --template-body file://cloudformation-template.yaml `
+      --template-body file://../config/CLOUDFORMATION_TEMPLATE.yaml `
       --parameters ParameterKey=Environment,ParameterValue=dev `
                    ParameterKey=DBPassword,ParameterValue=devAiSandbox2024! `
                    ParameterKey=GeminiApiKey,ParameterValue=<YOUR_GEMINI_API_KEY> `
@@ -144,7 +144,7 @@ if ($LASTEXITCODE -eq 0) {
     # Create new stack
     aws cloudformation create-stack `
       --stack-name dev-ai-sandbox `
-      --template-body file://cloudformation-template.yaml `
+      --template-body file://../config/CLOUDFORMATION_TEMPLATE.yaml `
       --parameters ParameterKey=Environment,ParameterValue=dev `
                    ParameterKey=DBPassword,ParameterValue=devAiSandbox2024! `
                    ParameterKey=GeminiApiKey,ParameterValue=<YOUR_GEMINI_API_KEY> `
@@ -547,7 +547,7 @@ Create an Application Load Balancer to expose the backend service.
 # Update the CloudFormation stack to create ALB
 aws cloudformation update-stack `
   --stack-name dev-ai-sandbox `
-  --template-body file://cloudformation-template.yaml `
+  --template-body file://../config/CLOUDFORMATION_TEMPLATE.yaml `
   --parameters ParameterKey=Environment,ParameterValue=dev `
                ParameterKey=DBPassword,ParameterValue=devAiSandbox2024! `
                ParameterKey=GeminiApiKey,ParameterValue=AIzaSyDgnP4pYq1MxsG8qGpGzF5wjJKqLmNpQr0 `
