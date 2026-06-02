@@ -25,7 +25,7 @@ groq==0.4.2
 kubernetes==28.1.0
 
 # Docker SDK (for fallback execution)
-docker==7.0.0
+docker==7.1.0
 
 # Validation and Data Models
 pydantic>=2.12.5
