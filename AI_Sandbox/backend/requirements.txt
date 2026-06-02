@@ -19,7 +19,7 @@ psycopg2-binary>=2.9.9
 # google-generativeai==0.3.2
 
 # Groq AI
-groq==0.4.2
+groq==1.4.0
 
 # Kubernetes
 kubernetes==28.1.0
