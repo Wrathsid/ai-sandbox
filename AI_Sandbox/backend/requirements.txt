@@ -22,7 +22,7 @@ psycopg2-binary>=2.9.9
 groq==0.4.2
 
 # Kubernetes
-kubernetes==28.1.0
+kubernetes==36.0.3
 
 # Docker SDK (for fallback execution)
 docker==7.0.0
