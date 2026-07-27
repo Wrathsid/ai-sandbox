@@ -35,7 +35,7 @@ pydantic-settings==2.1.0
 
 # Utilities
 python-dotenv==1.0.0
-requests==2.31.0
+requests==2.34.2
 python-magic==0.4.27
 beautifulsoup4==4.12.3
 PyJWT==2.8.0
