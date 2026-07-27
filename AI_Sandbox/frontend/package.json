@@ -8,7 +8,7 @@
     "axios": "^1.6.0",
     "framer-motion": "^12.23.26",
     "jspdf": "^3.0.4",
-    "jspdf-autotable": "^5.0.2",
+    "jspdf-autotable": "^5.0.8",
     "lucide-react": "^0.562.0",
     "postcss": "^8.4.31",
     "react": "^18.2.0",
