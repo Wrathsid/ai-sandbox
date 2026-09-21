@@ -4,7 +4,7 @@
   "description": "AI Sandbox Frontend - Vulnerable Code Playground UI",
   "private": true,
   "dependencies": {
-    "autoprefixer": "^10.4.16",
+    "autoprefixer": "^10.6.1",
     "axios": "^1.6.0",
     "framer-motion": "^12.23.26",
     "jspdf": "^3.0.4",
