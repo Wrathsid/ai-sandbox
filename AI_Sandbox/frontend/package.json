@@ -5,7 +5,7 @@
   "private": true,
   "dependencies": {
     "autoprefixer": "^10.4.16",
-    "axios": "^1.6.0",
+    "axios": "^1.20.0",
     "framer-motion": "^12.23.26",
     "jspdf": "^3.0.4",
     "jspdf-autotable": "^5.0.2",
