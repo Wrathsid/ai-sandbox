@@ -44,7 +44,7 @@ reportlab==4.0.0
 
 # Network utilities
 # CRITICAL: urllib3 must be <2.0 for kubernetes 28.1.0 compatibility
-urllib3>=1.24.2,<2.0
+urllib3>=2.8.0,<3.0
 
 # Testing
 pytest==7.4.3
